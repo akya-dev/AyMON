@@ -25,8 +25,8 @@ whatever you change goes back to the repository's copy every 3 hours.
   systems: one of them follows more than 1 800 devices and 270 000 points on
   three nodes. See
   [In the field](docs/08_In_the_Field.md).
-- **Small.** One executable and a few libraries: 3.5 MB for the core on
-  Windows, 7.2 MB with every optional module. See
+- **Small.** One executable and a few libraries: 3.6 MB for the core on
+  Windows, 7.8 MB with every optional module. See
   [what the engine is made of](#what-the-engine-is-made-of).
 - **Free to run.** The FREE edition never expires and allows production use
   within 5 documents, 8 connections, 8 devices and 4 logged-in users.
@@ -259,22 +259,22 @@ with Ctrl-C.
 ## What the engine is made of
 
 `bin/` holds the whole engine: one executable and a few libraries. The core,
-`AyXDB`, `AyDATA` and `AyPRO`, is 3.5 MB on Windows and 5.3 MB on Linux; with
-every optional module it is 7.2 MB on Windows and 10.8 MB on Linux. A module is
+`AyXDB`, `AyDATA` and `AyPRO`, is 3.6 MB on Windows and 5.5 MB on Linux; with
+every optional module it is 7.8 MB on Windows and 11.6 MB on Linux. A module is
 loaded only when a project uses it.
 
 | File | What it is | Windows x64 | Linux x64 | Lines of code |
 |---|---|---:|---:|---:|
-| `AyXDB` (`.exe`) | the process: loads the engine, runs the console | 55 KB | 109 KB | 1 163 |
-| `AyDATA` | values and types, the XML document tree with its XPath, JSON | 829 KB | 1.05 MB | 28 754 |
-| `AyPRO` | the engine: events, threads and queues, connections and protocols, scripting, SQL, cluster and replication, several projects in one process | 2.62 MB | 4.11 MB | 112 726 |
-| | shared by `AyXDB` and `AyPRO`: the log, utilities, the thread base | | | 3 595 |
+| `AyXDB` (`.exe`) | the process: loads the engine, runs the console | 59 KB | 109 KB | 1 228 |
+| `AyDATA` | values and types, the XML document tree with its XPath, JSON | 830 KB | 1.05 MB | 28 836 |
+| `AyPRO` | the engine: events, threads and queues, connections and protocols, scripting, SQL, cluster and replication, several projects in one process | 2.75 MB | 4.37 MB | 115 827 |
+| | shared by `AyXDB` and `AyPRO`: the log, utilities, the thread base | | | 3 603 |
 | `AyLIB_net` | mail, FTP and SFTP, file and ZIP functions | 345 KB | 594 KB | 4 056 |
 | `AyLIB_vision` | cameras and image functions | 484 KB | 835 KB | 8 968 |
 | `AyLIB_hw` | a board's GPIO, PWM, I²C and SPI | 120 KB | 273 KB | 3 753 |
 | `AyLIB_Python311` / `313` | Python scripts, one module per Python version | 311 / 317 KB | 523 / 515 KB | 2 246 |
-| `AyLIB_sec` | sealed secrets: passwords and keys kept as tokens in the files, opened only where they are used | 70 KB | 89 KB | 759 |
-| `AyLIB_host` | the host of several projects in one process: start, stop, add, remove and back up a project | 89 KB | 109 KB | 1 839 |
+| `AyLIB_sec` | sealed secrets: passwords and keys kept as tokens in the files, opened only where they are used | 75 KB | 99 KB | 873 |
+| `AyLIB_host` | the host of several projects in one process: start, stop, add, remove, back up and update a project | 519 KB | 680 KB | 4 555 |
 | `AyLIB_opc` | the OPC UA client | 226 KB | 284 KB | 8 928 |
 | `AyLIB_xql` | XDB SQL: the documents asked with SQL, and the statements of PostgreSQL clients | 460 KB | 638 KB | 5 716 |
 | `AyLIB_mcp` | the MCP server: AI assistants read and, when allowed, write the plant over the Model Context Protocol | 145 KB | 158 KB | 3 060 |
@@ -282,11 +282,11 @@ loaded only when a project uses it.
 | `AyPRO_odbc` | other databases, over ODBC | 25 KB | 36 KB | 927 |
 | `AyPRO_pgsql` | PostgreSQL without ODBC, over libpq | 33 KB | 48 KB | 1 115 |
 | `AyPRO_hid` | USB HID devices | 20 KB | – | 244 |
-| | the interfaces of the modules and plug-ins | | | 1 311 |
-| **All** | | **7.2 MB** | **10.78 MB** | **189 722** |
+| | the interfaces of the modules and plug-ins, and the update rules `AyLIB_host` shares with AySVC | | | 1 756 |
+| **All** | | **7.77 MB** | **11.63 MB** | **196 253** |
 
 On Windows the files are `.dll`, on Linux `lib….so`. The 64-bit ARM build is a
-little smaller: 4.8 MB for the core, 10.2 MB in all.
+little smaller: 5.0 MB for the core, 11.0 MB in all.
 
 Lines of code are AyMON's own C++, counted from the build projects of the 4.4.4
 sources, without blank and comment-only lines. They leave out the third-party
