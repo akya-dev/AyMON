@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!-- =====================================================================
+     PUMPS/HUB - the centre's side of the fleet.
+
+       CN_MQ    the MQTT broker every RTU dials (127.0.0.1:1887)
+       A_RTU    the RTU logins. EMPTY in this file: main.start makes one
+                per RTU at every start with FLEET.login and writes the
+                answered passwords to log/rtu_logins.txt for rtu.py
+       PUMP     a profile: how a pump RTU is set up when it is adopted
+       CN_TEL   the maintenance shell (127.0.0.1:2326), where you type
+                'fleet ...' commands. Login 'eng', password made at start,
+                written to log/shell_login.txt
+       CN_WEB   the page (http://127.0.0.1:8126/)
+       CN_MET   /metrics (http://127.0.0.1:9465/metrics)
+     ===================================================================== -->
+<xdb id="PUMPS/HUB" xdb_lib="AyPRO" xdb_log="4" log_cfg="0x39C0" log_lnk="%PRJ%/log/HUB.log"
+     xdb_start="main.start(evt);" sta="0x0300" sta_typ="0x142" thr_wrk="0" thr_per="50">
+	<config>
+		<script id="main" xdb_fnc="[SCR.prs]" src="%DB%/db_HUB.js" language="JScript"
+		        sta="0x0303" sta_typ="0x142"></script>
+
+		<!-- A PROFILE. When an RTU is adopted, the engine picks the profile
+		     whose fields match the RTU's identity (rtu_hw here: what the RTU
+		     publishes on @rtu_hw; rtu_prj and rtu_fw may be named too, a
+		     trailing '*' is a prefix). The <dev> gets rtu_prof="PUMP".
+		     A <rtupt> rule gives the points whose own id matches 'pt' their
+		     operating values: limits, alarm levels, history period. A profile
+		     may not give functions, ACLs or protocol fields - the class does
+		     that. The classes themselves live in the station document. -->
+		<rtuprof id="PUMP" rtu_hw="pump-rtu*" cls_dev="cls_DEV" cls_bi="cls_BI">
+			<rtupt pt="AI0" cls="cls_AI" val_min="0" val_max="10" val_alm_onlhi_wrn="6" val_alm_onlhi_alm="8"/>
+			<rtupt pt="AI*" cls="cls_AI" val_min="0" val_max="100"/>
+			<rtupt pt="DI*" cls="cls_DI"/>
+			<rtupt pt="DO*" cls="cls_DO"/>
+		</rtuprof>
+	</config>
+
+	<data>
+		<!-- THE RTU LOGINS. FLEET.login adds a <usr> here per RTU:
+		         <usr usr_id="rtu.PUMPS.ST1.R01" usr_kind="dev"
+		              usr_mqtt_pfx="PUMPS/ST1/$R01" usr_pwd="$pbkdf2-sha256$..."/>
+		     usr_kind="dev" + usr_mqtt_pfx = a DEVICE login: it may publish
+		     and subscribe only below its own prefix, never a command
+		     (.../set) or a description request (xml()/get), and it takes no
+		     user slot of the licence. Only the hash is kept; the password is
+		     answered once, to whoever called FLEET.login. -->
+		<auth id="A_RTU" xdb_acl="0xFF000000" auth_prv="local" auth_try="0" auth_lock="5" auth_iter="1000" auth_rehash="0">
+			<usr usr_id="rtu.PUMPS.ST1.R01" usr_kind="dev" usr_mqtt_pfx="PUMPS/ST1/$R01" usr_pwd="$pbkdf2-sha256$1000$qHI0uRPA1xriEc7hNYY5Sg$Ah39k-aLwILbPQTSS4vx9r71h31y3oPbXUoU3nQnnTw"/>
+			<usr usr_id="rtu.PUMPS.ST1.R02" usr_kind="dev" usr_mqtt_pfx="PUMPS/ST1/$R02" usr_pwd="$pbkdf2-sha256$1000$242l5AJhfNv0hIzSfwMkPg$A7bexAkcRDLO1yQWwhi_YwyZ5_CENfcq5QimqDKKeBs"/>
+			<usr usr_id="rtu.PUMPS.ST1.R03" usr_kind="dev" usr_mqtt_pfx="PUMPS/ST1/$R03" usr_pwd="$pbkdf2-sha256$1000$dGjgLfp5kqgbQuTc8n29oA$hprCkhMwYJtZPxhg_poxljfLiwg5lpvkHt2o3XeuZvg"/>
+		</auth>
+
+		<!-- THE BROKER.
+		     pro_topic_ver="1"  the RTU wire: PUMPS/ST1/$R01/$AI0/@val - a '$'
+		              marks an element id, '@' an attribute.
+		     pro_mqtt_docs="PUMPS/ST*"  this one broker serves the <dev>s of
+		              every running document whose name matches, under that
+		              document's own name. Add PUMPS/ST2 and nothing here
+		              changes.
+		     pro_mqtt_unk="64"  an RTU nobody adopted yet is kept in a table
+		              of at most 64 rows (MQTT.unknown, FLEET.list).
+		     pro_mqtt_resend="32,300"  a command for an RTU that is away is
+		              HELD (the last value per point, 32 at most) and sent
+		              when it comes back, if within 300 s. Without it such a
+		              command is refused: NOT SENT.
+		     con_auth="A_RTU"  every RTU logs in. -->
+		<con id="CN_MQ" xdb_fnc="[CON.tcp,PRO.mqtt]" desc="the RTUs' broker"
+		     con_host="127.0.0.1" con_port="1887" con_mod="SERVER" con_way="FULL" con_ses="16"
+		     con_tmo="1" con_rct="1" con_clr="1" con_rcvlen="2" con_keeptmo="60.0" con_idletmo="0"
+		     thr_wrk="0" con_auth="A_RTU" con_acl="127.0.0.1"
+		     pro_role="SLAVE" pro_ver="3.1.1" pro_tmo="1" pro_try="1" pro="1" pro_typ="0xC412" pro_fnc="[]"
+		     pro_cid="PUMPS_MQ" pro_pubqos="0" pro_subqos="0" pro_pfx="PUMPS" pro_getsfx="" pro_setsfx="put"
+		     pro_mqtt_nolocal="1" pro_topic_ver="1" pro_mqtt_docs="PUMPS/ST*" pro_mqtt_unk="64"
+		     pro_mqtt_resend="32,300"
+		     sta="0x0300" sta_typ="0x1142" sta_fnc="[PRO.sta]"/>
+
+		<!-- THE AUDIT SINK. Every fleet operation (adopt, merge, retire,
+		     login) writes one record to its station document's evt_adr,
+		     which points here; main.rec writes it to the log as 'AUDIT'. -->
+		<var id="AUD" sta="0x0303" new="" new_typ="0x1401" new_fnc="[main.rec]" desc="audit records"/>
+
+		<!-- THE MAINTENANCE SHELL. The engineer's password is made at every
+		     start (main.start) - none is written in this file. -->
+		<auth id="A_SHELL" xdb_acl="0xF0000000" auth_prv="local" auth_try="5" auth_lock="30" auth_iter="20000" auth_rehash="0">
+			<usr usr_id="eng" usr_role="6"/>
+		</auth>
+		<con id="CN_TEL" xdb_fnc="[CON.tcp,PRO.telnet]" desc="maintenance shell"
+		     con_host="127.0.0.1" con_port="2326" con_mod="SERVER" con_acl="127.0.0.1" con_auth="A_SHELL"
+		     con_ses="4" thr_wrk="0" thr_per="50" con_tmo="5" con_comdly="0" con_rct="0"
+		     con_clr="1" con_rcvlen="4096" con_keeptmo="0" con_idletmo="600"
+		     pro_role="SLAVE" pro_tmo="5" pro_try="1" pro_tel_try="3" pro_tel_echo="1"
+		     sta="0x0303" sta_typ="0x1142" sta_fnc="[PRO.sta]"/>
+
+		<!-- THE PAGE. It runs as a Guest: it reads what main.tick puts in
+		     LIST and STAT every two seconds, and the points' values. It
+		     writes nothing. -->
+		<con id="CN_WEB" xdb_fnc="[CON.tcp,PRO.http]" desc="the page"
+		     con_host="127.0.0.1" con_port="8126" con_mod="SERVER" con_ses="8" con_acl="127.0.0.1"
+		     con_tmo="5" con_clr="1" con_rcvlen="8192" con_keeptmo="0" con_idletmo="60"
+		     pro_role="SLAVE" pro_tmo="5" pro_try="1" pro="" pro_typ="0xD441" pro_fnc="[]"
+		     pro_http_root="%PRJ%/www" pro_http_index="index.ayp"
+		     sta="0x0303" sta_typ="0x1142" sta_fnc="[PRO.sta]"/>
+		<var id="LIST" sta="0x0303" val="[]" val_typ="0x0401" desc="FLEET.list, every 2 s"/>
+		<var id="STAT" sta="0x0303" val="{}" val_typ="0x0401" desc="FLEET.stat, every 2 s"/>
+
+		<!-- /metrics: aymon_fleet_* among the engine's own families.
+		     No key: only this computer may ask (loopback). -->
+		<con id="CN_MET" xdb_fnc="[CON.tcp,PRO.metrics]" desc="Prometheus metrics"
+		     con_host="127.0.0.1" con_port="9465" con_mod="SERVER"
+		     con_ses="4" thr_wrk="0" thr_per="100" con_tmo="2" con_comdly="0" con_rct="0" con_clr="1"
+		     con_rcvlen="8192" con_keeptmo="0" con_idletmo="60" pro_role="SLAVE" pro_tmo="2" pro_try="1" pro=""
+		     pro_typ="0xD441" pro_fnc="[]" pro_len="0" pro_adr=""
+		     sta="0x0303" sta_typ="0x1142" sta_fnc="[PRO.sta]"/>
+
+		<!-- The clock: the logins once after the start, then the page's
+		     data every two seconds. On a thread of its own, never the
+		     broker's. -->
+		<thr id="TH_MAIN" xdb_fnc="[THR.cre]" thr_per="100" thr_wrk="0" sta="0x0303" sta_typ="0x142" sta_fnc="[THR.sta]"/>
+		<var id="T_TICK" xdb_fnc="[XDB.evt]" sta="0x0303" sta_typ="0x142" sta_fnc="[EVT.sta]"
+		     evt="" evt_typ="0x1201" evt_thr="TH_MAIN" evt_per="2" evt_dly="1" evt_syn="0"
+		     evt_cfg="0x0042" evt_fnc="[main.tick]" desc="logins once, then the page's data"/>
+	</data>
+</xdb>

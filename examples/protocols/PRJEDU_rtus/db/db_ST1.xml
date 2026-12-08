@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!-- =====================================================================
+     PUMPS/ST1 - station 1.
+
+     Its data section is EMPTY in the file you got: nothing here names an
+     RTU. Each adoption adds one tree and saves it into this file:
+
+       <dev id="R01" pro_con="CN_MQ" pro_adr="$R01" rtu_dsc=".." rtu_prof="PUMP"
+            rtu_by=".." rtu_at=".." rtu_usr=".." ..>
+         <bi id="R01/IN" ..>
+           <io id="R01/AI0" ../>   <io id="R01/AI1" ../>   <io id="R01/DI0" ../>
+         </bi>
+         <io id="R01/DO0" ../>
+       </dev>
+
+     The <dev> IS the fleet's registry row: identity, who adopted it and
+     when, its profile, its description's summary. There is no other table.
+
+     Beside this file, db_ST1.rtu/ keeps each adopted description (the
+     base of the next merge) and, after a retire, retired/.
+
+     To start again from nothing: see "Starting over" in README.md.
+     ===================================================================== -->
+<xdb id="PUMPS/ST1" xdb_lib="AyPRO" xdb_log="4" log_cfg="0x39C0" log_lnk="%PRJ%/log/ST1.log"
+     evt_adr="doc('PUMPS/HUB')/id('AUD')" sta="0x0300" sta_typ="0x142" thr_wrk="0" thr_per="50">
+	<config>
+		<!-- THE CLASSES an adopted tree is built with. A description names
+		     the points; the centre decides what they DO. An RTU's description
+		     may not carry a function, an ACL or a connection field: they are
+		     dropped at adoption and counted as 'dropped'.
+
+		     cls_AI  a measurement: pro is the wire value (text "3.42" ->
+		             double), VAL.put copies it into val, ATR.rou rounds,
+		             ALM.onlvl raises the alarm levels the profile gives.
+		     cls_DO  a command: a write to pro is published by PRO.out to
+		             PUMPS/ST1/$R01/$DO0/@val/set; the RTU applies it and
+		             publishes @val, which comes back into the same pro. -->
+		<tio id="cls_DEV" sta_typ="0x1142" sta_fnc="[PRO.sta]" pro_pol_rcv_typ="0x4104"/>
+		<tio id="cls_BI" sta="0x0302" sta_typ="0x1142" sta_fnc="[PRO.sta]" pro="" pro_typ="0xD402"/>
+		<tio id="cls_AI" sta="0x0302" pro="0" pro_typ="0x1308" pro_fnc="[VAL.put]"
+		     val="0" val_typ="0x1308" val_fnc="[ATR.rou,ALM.onlvl]" val_rou="0.01"/>
+		<tio id="cls_DI" sta="0x0302" pro="0" pro_typ="0x1104" pro_fnc="[VAL.put]" val="0" val_typ="0x1104"/>
+		<tio id="cls_DO" sta="0x0302" pro="0" pro_typ="0x1104" pro_fnc="[PRO.out,VAL.put]" val="0" val_typ="0x1104"/>
+	</config>
+	<data>
+	</data>
+</xdb>

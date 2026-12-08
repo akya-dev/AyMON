@@ -780,6 +780,13 @@ distributes what arrives to `<dev>` / `<bi>` / `<io>`, and publishes what is wri
 | `pro_mqtt_share_qos`, `pro_mqtt_share_pol` | 1, `idle` | shared subscriptions (`$share/..`): highest QoS, and `idle`, `rr` or `topic` |
 | `pro_mqtt_share` | | on a client: every subscription goes out as `$share/<name>/<filter>` |
 | `pro_mqtt_ses_exp`, `_keep`, `_bytes`, `_qos0` | 7200 s, 10000, 64 MiB, 0 | persistent sessions on a broker |
+| `pro_topic_ver` | 0 | `1` = the RTU wire on a broker: `<document>/$<dev id>/$<point id>/@val`, commands on `.../@val/set`, identity on `$<dev id>/@rtu_*` (4.4.5.889; [A fleet of RTUs](../18_A_Fleet_of_RTUs.md)) |
+| `pro_mqtt_docs` | | with `pro_topic_ver="1"`: also serve the `<dev pro_con>` of every running, unparked document whose name matches (`PUMPS/ST*`) |
+| `pro_mqtt_unk`, `pro_onunk` | 0 | keep at most this many unknown publishers (`MQTT.unknown`, `FLEET.list`); a script once per new one |
+| `pro_mqtt_dsc_max`, `pro_ondsc` | 256 KiB | the largest RTU description held; a script once per new valid description |
+| `pro_mqtt_unk_auto`, `pro_mqtt_dsc_auto` | 0 | `1` = adopt an unknown RTU / merge a changed description without a conflict by itself (needs AyLIB_fleet) |
+| `pro_mqtt_resend` | off | `<max>[,<s>]`: hold a command for an RTU that is away (the last per point, `<s>` 300) and send it when it subscribes again |
+| `pro_mqtt_spare` | `accept` | `refuse` = a spare node's broker refuses CONNECT (CONNACK 3 / 0x88) and closes its clients |
 
 On a client the filter of a `<bi>` is `pro_pfx/<dev pro_adr>/<bi pro_adr>`, and an `<io>`'s
 `pro_adr` is the rest of the topic after the `<dev>`'s level. No timer is needed: a message
@@ -807,7 +814,9 @@ moves the point when it arrives.
 client's filter `LAB/S01/+/val` brought it to `MQV` (60 when `V1` was 60). A point with
 `pro_fnc="[PRO.out,VAL.put]"` publishes what is written to it on `<topic>/set`. Examples:
 [PRJEDU_mqtt](../../examples/protocols/PRJEDU_mqtt/) (broker and client),
-[PRJEDU_web](../../examples/web/PRJEDU_web/) (`[CON.ws,PRO.mqtt]` for the browser).
+[PRJEDU_web](../../examples/web/PRJEDU_web/) (`[CON.ws,PRO.mqtt]` for the browser),
+[PRJEDU_rtus](../../examples/protocols/PRJEDU_rtus/) (`pro_topic_ver="1"`: RTUs adopted with
+[`FLEET`](08_Engine_Modules.md#fleet)).
 
 ### PRO.clt
 

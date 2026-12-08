@@ -11,6 +11,10 @@ The centre gives AySVC three things:
   once every node of ring 1 has done its own (its new version passed probation there). A job that
   failed or was refused halts the rollout where it is.
 
+> Not to be confused with [protocols/PRJEDU_rtus](../../protocols/PRJEDU_rtus/): that one registers
+> and runs a fleet of **field devices** (RTUs) behind one engine's broker, while this one updates a
+> fleet of **engine nodes** (packages, AySVC, rings).
+
 The centre holds **no key**. The operator signs packages and jobs elsewhere, and every node checks
 them against its own keyring. A centre taken over can therefore withhold an update, but it cannot
 make one.

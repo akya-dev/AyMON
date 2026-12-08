@@ -1,0 +1,71 @@
+<!doctype html><%
+// PRJEDU_rtus: the fleet at a glance. The engine runs this file on every
+// request, as a Guest: it reads LIST and STAT (main.tick writes them every
+// two seconds with FLEET.list / FLEET.stat) and the adopted points' values.
+// It writes nothing; every fleet operation is the shell's (role 6).
+var rows = [];
+var st = {};
+try { rows = JSON.parse("" + evt.GetValue("id('LIST')/@val")); } catch (e) { rows = []; }
+try { st = JSON.parse("" + evt.GetValue("id('STAT')/@val")); } catch (e2) { st = {}; }
+function pv(doc, id, pt) {
+    var v = evt.GetValue("doc('" + doc + "')/id('" + id + "/" + pt + "')/@val");
+    if (v == undefined) return "";
+    return "" + v;
+}
+function unit(doc, id, pt) {
+    var v = evt.GetValue("doc('" + doc + "')/id('" + id + "/" + pt + "')/@val_unt");
+    if (v == undefined) return "";
+    return "" + v;
+}
+function n(x) { return (x == undefined) ? 0 : x; }
+-%>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="2">
+<title>RTU fleet - PRJEDU_rtus</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><b>Pump stations</b> <span>broker CN_MQ, 127.0.0.1:1887</span></header>
+<main>
+<p class="tot">
+  adopted <b><%= n(st.adopted) %></b> &middot;
+  unknown <b><%= n(st.unknown) %></b> &middot;
+  linked <b><%= n(st.linked) %></b> &middot;
+  changed <b><%= n(st.changed) %></b> &middot;
+  retired <b><%= n(st.retired) %></b> &middot;
+  device slots <b><%= n(st.slots_used) %></b> / <%= n(st.slots_limit) %> &middot;
+  commands held <b><%= n(st.cmd_held) %></b>
+</p>
+<table>
+  <tr><th>RTU</th><th>State</th><th>Link</th><th>Firmware</th><th>Profile</th>
+      <th>Pressure</th><th>Flow</th><th>Pump</th><th>Note</th></tr>
+<% for (var i = 0; i < rows.length; i++) {
+     var r = rows[i];
+     var ad = (r.state == "adopted");
+-%>
+  <tr class="<%= r.state %>">
+    <td><b><%= r.key %></b></td>
+    <td><%= r.state %></td>
+    <td class="<%= r.link == 1 ? "ok" : "err" %>"><%= r.link == 1 ? "up" : "down" %></td>
+    <td><%= r.fw %></td>
+    <td><%= r.prof %></td>
+<%   if (ad) { -%>
+    <td class="num"><%= pv(r.document, r.id, "AI0") %> <%= unit(r.document, r.id, "AI0") %></td>
+    <td class="num"><%= pv(r.document, r.id, "AI1") %> <%= unit(r.document, r.id, "AI1") %></td>
+    <td><%= pv(r.document, r.id, "DI0") == "1" ? "running" : "off" %></td>
+<%   } else { -%>
+    <td></td><td></td><td></td>
+<%   } -%>
+    <td class="hint"><%= r.changed == 1 ? "description changed: merge it" : (r.state == "unknown" ? "waiting to be adopted" : "") %></td>
+  </tr>
+<% } -%>
+</table>
+<p class="hint">This page only reads. Adopt, merge, retire and the logins are typed in the
+shell (<code>python shell.py</code>), as an engineer. See README.md.</p>
+</main>
+<footer>Written by the engine at <%= Time.GetTimeStr(0) %> for a visitor with role <%= ses.user_role %>.</footer>
+</body>
+</html>

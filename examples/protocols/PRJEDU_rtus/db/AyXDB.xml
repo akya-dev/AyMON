@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!-- =====================================================================
+     PRJEDU_rtus - AyMON example: a fleet of RTUs on one MQTT broker.
+
+     An RTU (a small field controller: a pump station, a well, a cabinet)
+     dials the centre's MQTT broker, says who it is, and describes its own
+     points when asked. The centre does not need a line of configuration
+     per RTU: an RTU it does not know waits in a table until an engineer
+     ADOPTS it, and then its description becomes an ordinary <dev> tree in
+     the station document, saved into the file.
+
+       PUMPS/HUB  the broker (PRO.mqtt, pro_topic_ver="1"), the RTU logins,
+                  the profile that says how a pump RTU is set up, the
+                  maintenance shell, the page and /metrics
+       PUMPS/ST1  station 1: one <dev> per adopted RTU. Empty in the file
+                  until you adopt something.
+
+     The RTUs themselves are rtu.py, three of them in one Python process.
+
+     Run:  run.bat,  then  python rtu.py  in a second window
+     ===================================================================== -->
+<xdb id="XDB" xdb_lib="AyPRO" xdb_log="4" log_cfg="0x39C0" log_lnk="%PRJ%/log/XDB.log"
+     sta="0x0300" tid="S01" rec_nid="1">
+	<config>
+		<doc id="PUMPS/HUB" sta="0x0300" src="%DB%/db_HUB.xml" desc="the broker, the logins, the profile, the shell and the page" />
+		<doc id="PUMPS/ST1" sta="0x0300" src="%DB%/db_ST1.xml" desc="station 1 - one dev per adopted RTU" />
+	</config>
+	<data>
+	</data>
+</xdb>

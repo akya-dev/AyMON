@@ -1,0 +1,13 @@
+body { font: 15px/1.4 system-ui, sans-serif; margin: 0; color: #222; background: #f6f7f9; }
+header { display: flex; gap: 2em; align-items: center; padding: .6em 1.2em; background: #2b3a55; color: #fff; }
+header span { color: #cfe0ff; font-size: 13px; }
+main { padding: 1em 1.2em; max-width: 70em; }
+footer { padding: 1em 1.2em; color: #777; font-size: 12px; }
+table { border-collapse: collapse; background: #fff; }
+th, td { padding: .35em .8em; border-bottom: 1px solid #e3e5ea; text-align: left; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.unknown { background: #fff6d6; }
+tr.retired, tr.gone { color: #888; }
+.ok { color: #1a7f37; } .err { color: #c0392b; }
+.hint { color: #666; font-size: 13px; }
+.tot b { font-size: 1.1em; }

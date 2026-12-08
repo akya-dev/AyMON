@@ -26,7 +26,7 @@ why a write runs a chain. This reference assumes both.
 | [05_Alarms_Conditions_and_Protocol_Chains](05_Alarms_Conditions_and_Protocol_Chains.md) | Chain functions: `ALM`, `IF`, `FILTER`, `CTRL`, and the `PRO` functions every protocol shares |
 | [06_Sessions_and_Protocol_Scripts](06_Sessions_and_Protocol_Scripts.md) | `ses`, `exc`, buffers, connection objects, `req` and `res`, every protocol hook (`pro_onparse` …), `MQTT`, `TOPIC`, `AUTH`, LDAP |
 | [07_SQL_History_Files_and_Cluster](07_SQL_History_Files_and_Cluster.md) | `SQL`, `HIS`, `File`, `LIC`, `CLT`, `REP`, `RPC`, `OPC`, `PY` |
-| [08_Engine_Modules](08_Engine_Modules.md) | `FILE`, `IMG`, `CAM`, `GPIO`, `I2C`, `SPI`, `NET` — the scopes of the engine modules beside the engine |
+| [08_Engine_Modules](08_Engine_Modules.md) | `FILE`, `IMG`, `CAM`, `GPIO`, `I2C`, `SPI`, `NET`, `FLEET` — the scopes of the engine modules beside the engine |
 | [09_Connection_and_Protocol_Types](09_Connection_and_Protocol_Types.md) | Every `CON.x` and `PRO.x` you put in a `<con>`'s `xdb_fnc`, and the `con_*` / `pro_*` fields each reads |
 
 At the end of this page every name is listed once, with a link to its entry.
@@ -270,6 +270,7 @@ the ones a script meets.
 * **[GPIO](08_Engine_Modules.md#gpio)** — [`GPIO.chips`](08_Engine_Modules.md#gpiochips) · [`GPIO.info`](08_Engine_Modules.md#gpioinfo) · [`GPIO.pwm`](08_Engine_Modules.md#gpiopwm) · [`GPIO.sim`](08_Engine_Modules.md#gpiosim)
 * **[I2C and SPI](08_Engine_Modules.md#i2c-and-spi)** — [`I2C.scan`](08_Engine_Modules.md#i2cscan) · [`I2C.sim`](08_Engine_Modules.md#i2csim) · [`SPI.sim`](08_Engine_Modules.md#spisim)
 * **[NET](08_Engine_Modules.md#net)** — [`NET.ver`](08_Engine_Modules.md#netver)
+* **[FLEET](08_Engine_Modules.md#fleet)** — [`FLEET.list`](08_Engine_Modules.md#fleetlist) · [`FLEET.stat`](08_Engine_Modules.md#fleetstat) · [`FLEET.adopt`](08_Engine_Modules.md#fleetadopt) · [`FLEET.merge`](08_Engine_Modules.md#fleetmerge) · [`FLEET.accept`](08_Engine_Modules.md#fleetaccept) · [`FLEET.compare`](08_Engine_Modules.md#fleetcompare) · [`FLEET.retire`](08_Engine_Modules.md#fleetretire) · [`FLEET.login`](08_Engine_Modules.md#fleetlogin)
 
 ### Connection and protocol types
 

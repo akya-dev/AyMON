@@ -23,6 +23,7 @@ seen working.
 | [15_Many_Projects_One_Engine.md](15_Many_Projects_One_Engine.md) | You want several projects in one engine process. Roots, one port for all of them, the host's `HOST.*`, the rules for different customers in one engine, backup and moving a root, the licence. |
 | [16_Metrics_and_Health.md](16_Metrics_and_Health.md) | You watch it with Prometheus, Grafana or Kubernetes. `/metrics` and its key, every series, the ready-made dashboard, `/health/live`, `/ready`, `/primary`, `/standby`, MQTT `$SYS`, a process with many roots, the cost. |
 | [17_Updates_and_the_Fleet.md](17_Updates_and_the_Fleet.md) | You are changing it while it runs. Engine versions side by side, signed packages, a dry run before a switch and a probation after it, a project's files merged over the site's own edits, fleet jobs, a centre that rolls out ring by ring, a cluster updated one node at a time. |
+| [18_A_Fleet_of_RTUs.md](18_A_Fleet_of_RTUs.md) | You have many small field controllers to bring in. RTUs that describe themselves over MQTT, adopting, merging, retiring, profiles, one login per RTU fenced to its own topics, commands for an RTU that is away, a broker in a cluster, the measured scale and the limits. |
 | [reference/](reference/README.md) | You need the exact call. Every built-in scope, object and function, every chain function and every connection type and protocol — arguments, results, measured examples — and how to ask the engine itself with `help`. |
 
 ## Suggested order
@@ -41,6 +42,7 @@ PRJEDU_sqlxdb   →  11_Records_and_Saving  (Names from the tree in a query)
 PRJEDU_xdbsql   →  11_Records_and_Saving  (SQL on the tree)
 PRJEDU_durable  →  13_Durable_Documents  →  11_Records_and_Saving
 PRJEDU_mqtt     →  05_Connections_and_Protocols
+PRJEDU_rtus     →  18_A_Fleet_of_RTUs     →  06_Access_and_Safety
 PRJEDU_snmp     →  05_Connections_and_Protocols
 PRJEDU_net      →  05_Connections_and_Protocols  →  04_Licensing
 PRJEDU_opcua    →  05_Connections_and_Protocols  →  06_Access_and_Safety
@@ -78,7 +80,7 @@ which is most of AyMON in forty lines of XML.
 If you are here because of one particular job, start at the example that does
 it: a device to poll (`PRJEDU_modbus`, `PRJEDU_snmp`), a machine with an OPC
 UA server (`PRJEDU_opcua`), values to publish or
-subscribe (`PRJEDU_mqtt`), a page to put them on (`PRJEDU_web`), history to
+subscribe (`PRJEDU_mqtt`), many small field controllers to register and run behind one broker (`PRJEDU_rtus`), a page to put them on (`PRJEDU_web`), history to
 keep (`PRJEDU_sqlite`, `PRJEDU_odbc`), history the engine writes and a journal that survives a crash (`PRJEDU_records`), a list kept as the window of a table (`PRJEDU_mirror`), the documents asked with SQL, from a page or any PostgreSQL client (`PRJEDU_xdbsql`), values that come back after a restart without a database (`PRJEDU_durable`), a second engine to feed (`PRJEDU_rep`),
 a second engine to take over (`PRJEDU_cluster`), a document to read and write on another node (`PRJEDU_remote`),
 several projects to run in one engine behind one port (`PRJEDU_sites`),

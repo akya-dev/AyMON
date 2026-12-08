@@ -1,7 +1,8 @@
 # Engine modules
 
 The script scopes that live in the engine modules beside the engine: `FILE` and `NET`
-(AyLIB_net), `IMG` and `CAM` (AyLIB_vision), `GPIO`, `I2C` and `SPI` (AyLIB_hw). How a
+(AyLIB_net), `IMG` and `CAM` (AyLIB_vision), `GPIO`, `I2C` and `SPI` (AyLIB_hw), `FLEET`
+(AyLIB_fleet, engine 4.4.5.889 and later). How a
 module attaches, what a refusal looks like, who may call what, then every function. The
 pictures these functions work on are blobs ([Time, text and codecs](02_Time_Text_and_Codecs.md#blob),
 [Scripting](../03_Scripting.md#pictures-and-other-large-values-blobs)); the pins and
@@ -15,6 +16,7 @@ was measured on engine 4.4.2.702, on Windows.
 * [GPIO](#gpio)
 * [I2C and SPI](#i2c-and-spi)
 * [NET](#net)
+* [FLEET](#fleet)
 
 ---
 
@@ -29,6 +31,7 @@ project needs it.
 | AyLIB_net | `FILE`, `NET` | `CON.ssh`, `PRO.smtp`, `PRO.ftp`, `PRO.sftp` | the first `FILE.*` call, or a `<con>` of one of its types. **Not by `NET.*`** |
 | AyLIB_vision | `IMG`, `CAM` | `CON.cam`, `PRO.cam`, `PRO.vision` | the first `IMG.*` / `CAM.*` call, or a camera `<con>` |
 | AyLIB_hw | `GPIO`, `I2C`, `SPI` | `CON.gpio`, `PRO.gpio`, `CON.i2c`, `CON.spi`, `PRO.reg` | the first call, or a `<con>` of its types |
+| AyLIB_fleet | `FLEET` | — (it serves a `PRO.mqtt` broker with `pro_topic_ver="1"`) | the first `FLEET.*` call, or `pro_mqtt_unk_auto` / `pro_mqtt_dsc_auto` on a broker |
 
 The log says so once: `AyLIB: 'AyLIB_net' attached (module abi 1.3, core 1.3)`. To attach
 one at the start instead, name it on the **root** document:
@@ -66,7 +69,7 @@ try { IMG.crop(img, 6, 0, 4, 2); }
 catch (e) { evt.Log(LOG.WARN, e.message); }   // IMG.crop: rectangle 6,0,4,2 outside the 8x6 image
 ```
 
-**Who may call.** `FILE.*` and `I2C.scan` need role 6 (Engineer) or above; the rest has no
+**Who may call.** `FILE.*`, `FLEET.*` and `I2C.scan` need role 6 (Engineer) or above; the rest has no
 role check of its own. A script the engine runs on its own — `xdb_start`, a timer, a chain
 — runs as the engine (`evt.user_role` is 9) and passes. A script a user started (a page, a
 shell line, an MQTT command) has that user's role:
@@ -962,3 +965,155 @@ call, a `CON.ssh` / `PRO.smtp` / `PRO.ftp` / `PRO.sftp` connection or
 `xdb_lib="AyLIB_net"` on the root has loaded the module, `NET.ver()` is a runtime error
 (`'object variable not found'`). The protocols it carries are in
 [Connection and protocol types](09_Connection_and_Protocol_Types.md).
+
+---
+
+## FLEET
+
+RTUs that describe themselves to a `PRO.mqtt` broker with `pro_topic_ver="1"`: adopted into a
+station document, merged when their description changes, retired, given logins. The model, the
+wire and the broker's fields are in [A fleet of RTUs](../18_A_Fleet_of_RTUs.md); the walk-through
+is [PRJEDU_rtus](../../examples/protocols/PRJEDU_rtus/).
+
+Rules for every function:
+
+* `con` is the broker `<con>`'s id, `key` an RTU's key: the topic after `pro_pfx` up to its first
+  `$` level (`"ST1/$R01"`).
+* Role 6 (Engineer) or above.
+* A refusal changes nothing: one `ERROR` line with the reason, or a throw inside `try`.
+* Every adopt, merge, retire and login writes one audit record (`knd` `aud`) to the station
+  document's `evt_adr`, and saves what it changed with a selector save.
+* The telnet shell's `fleet list | stat | adopt | merge | accept | compare | retire | login <con> ..`
+  answers the same as one JSON line (`fleet help`).
+
+The examples below are PRJEDU_rtus's answers, measured on engine 4.4.5.889 (Windows and Linux).
+
+### FLEET.list
+
+`FLEET.list(con[, {doc, state, type, fw, prof, limit, offset}])` → array
+
+Every RTU of the broker: the adopted ones (from the documents it serves) and the unknown ones (from
+its table). `state` is `adopted`, `unknown`, `gone` or `retired`; `type` filters `rtu_hw`. A filter
+value ending in `*` is a prefix.
+
+```js
+FLEET.list("CN_MQ", {state: "adopted"})
+// [{"key":"ST1/$R01","document":"PUMPS/ST1","id":"R01","state":"adopted","link":1,"fw":"1.4.0",
+//   "prj":"pumps-std","hw":"pump-rtu-2","prof":"PUMP","dsc":"612f6382113a52c3","dsc_ok":"612f6382113a52c3",
+//   "changed":0,"points":4,"usr":"rtu.PUMPS.ST1.R01","by":"role:6","at":"2026-12-07T21:31:40.009-07:00",
+//   "seen":"2026-12-07T21:31:44.257-07:00","retired":null}]
+```
+
+`dsc` is the summary the RTU announces, `dsc_ok` the one adopted; `changed` is 1 when they differ.
+
+### FLEET.stat
+
+`FLEET.stat(con)` → object
+
+```js
+FLEET.stat("CN_MQ")
+// {"adopted":3,"unknown":0,"gone":0,"linked":3,"changed":0,"waiting":0,"waiting_conflict":0,"held":0,
+//  "held_bytes":0,"unk_over":0,"acl_refused":0,"adopt_ok":3,"adopt_refused":0,"merge_ok":0,
+//  "merge_refused":0,"merge_conflict":0,"slots_used":3,"slots_limit":8,"by_hw":{"pump-rtu-2":3},
+//  "by_fw":{"1.4.0":3},"by_prof":{"PUMP":3},"retired":0,"cmd_held":0,"cmd_resent":0,"cmd_expired":0,
+//  "cmd_full":0,"retire_ok":0,"retire_refused":0,"login_ok":3,"login_refused":0}
+```
+
+`held` = descriptions held in memory, `slots_used` / `slots_limit` = the licence's device slots,
+`cmd_*` = commands held for RTUs that are away (`pro_mqtt_resend`).
+
+### FLEET.adopt
+
+`FLEET.adopt(con, key[, {parent, cls_dev, cls_bi, cls_io, prof, dry}])` → object
+
+Builds the RTU's `<dev>` tree from its held description, adds it to the station document and saves
+it. `dry: 1` answers the plan and changes nothing; `prof` names a profile (`"-"` = none).
+
+```js
+FLEET.adopt("CN_MQ", "ST1/$R01", {dry: 1})
+// {"ok":1,"dry":1,"key":"ST1/$R01","doc":"PUMPS/ST1","id":"R01","dsc":"612f6382113a52c3","profile":"PUMP",
+//  "parent":null,"elements":6,"ids":["R01","R01/AI0","R01/AI1","R01/DI0","R01/DO0","R01/IN"],
+//  "classes":["cls_AI","cls_BI","cls_DEV","cls_DI","cls_DO"],"missing":[],
+//  "dropped":["rtu_fw","rtu_hw","rtu_prj"],"dropped_n":3,"refusals":[]}
+FLEET.adopt("CN_MQ", "ST1/$R01")
+// {"ok":1,"key":"ST1/$R01","doc":"PUMPS/ST1","id":"R01","elements":6,"dropped":3,
+//  "dsc":"612f6382113a52c3","profile":"PUMP","saved":1}
+```
+
+### FLEET.merge
+
+`FLEET.merge(con, key[, {dry}])` → object
+
+Merges an adopted RTU's changed description into its tree, three ways (the base is the description
+adopted last). `added` points are new, `disabled` ones are gone from the description (marked
+`rtu_gone`, not deleted), `conflicts` were changed on both sides.
+
+```js
+FLEET.merge("CN_MQ", "ST1/$R03")
+// {"ok":1,"key":"ST1/$R03","doc":"PUMPS/ST1","id":"R03","from":"debd0f68badcb8b8","to":"14728523da49c9a7",
+//  "base":1,"dry":0,"saved":1,"conflicts_n":0,"added":["R03/AI2"],"changed":[],"kept":[],
+//  "conflicts":[],"disabled":[],"enabled":[],"notes":[]}
+```
+
+### FLEET.accept
+
+`FLEET.accept(con[, {doc, type, fw, state, prof, limit, dry}])` → object
+
+Adopts every matching unknown RTU and merges every changed one whose merge has no conflict (one with
+a conflict waits). Each station document is saved once. `state` is `unknown` or `changed`. Refused
+on the broker connection's own thread.
+
+```js
+FLEET.accept("CN_MQ")
+// {"dry":0,"items":[{"key":"ST1/$R02","what":"adopt","ok":1,"why":null},
+//  {"key":"ST1/$R03","what":"adopt","ok":1,"why":null}],"adopted":2,"merged":0,"waiting":0,
+//  "skipped":0,"refused":0,"ms":11}
+```
+
+### FLEET.compare
+
+`FLEET.compare(con[, {doc, type, fw, prof, keys}])` → object
+
+Groups RTUs by their description's summary and lists, for every group unlike the largest, what is
+different, point by point.
+
+```js
+FLEET.compare("CN_MQ")      // after R03 got one more point
+// {"groups":[{"dsc":"14728523da49c9a7","n":1,"majority":1,"keys":["ST1/$R03"]}, ..],"not_held":[],
+//  "diff":[{"dsc":"612f6382113a52c3","keys":["ST1/$R01"],"points_added":[],"points_missing":["AI2"],
+//   "attrs":[{"pt":"","atr":"desc","kind":"changed","majority":"pump station hill","this":"pump station north"}]}, ..],
+//  "majority":"14728523da49c9a7","compared":3}
+```
+
+### FLEET.retire
+
+`FLEET.retire(con, key[, {keep, usr}])` → object
+
+The RTU leaves the fleet: its tree out of the document and the file (`keep: 1` = kept, stopped,
+marked `rtu_ret`), its merge bases moved to `retired/`, its held commands dropped, its device slot
+freed, its login turned off. History is kept.
+
+```js
+FLEET.retire("CN_MQ", "ST1/$R03")
+// {"ok":1,"key":"ST1/$R03","doc":"PUMPS/ST1","id":"R03","keep":0,"saved":1,"base_moved":1,
+//  "cmd_dropped":0,"usr":"rtu.PUMPS.ST1.R03","login":"disabled"}
+FLEET.retire("CN_MQ", "ST1/$R02", {keep: 1})
+// {.., "keep":1, .., "retired":"2026-12-07T21:44:07.023-07:00"}: FLEET.list shows it as "retired"
+```
+
+### FLEET.login
+
+`FLEET.login(con, key[, {usr, off}])` → object
+
+Makes or renews the RTU's device login on the broker's `con_auth`: `<usr usr_kind="dev"
+usr_mqtt_pfx="<document>/$<id>">` with a generated 24-character password, answered **once** in
+`pwd`; only its hash is stored. A renewal ends the login's running sessions; `off: 1` turns it off.
+Works before the RTU was ever seen.
+
+```js
+FLEET.login("CN_MQ", "ST1/$R04")
+// {"ok":1,"key":"ST1/$R04","usr":"rtu.PUMPS.ST1.R04","pfx":"PUMPS/ST1/$R04","pwd":"<24 characters>",
+//  "renewed":0,"disabled":0,"saved":1}
+FLEET.login("CN_MQ", "ST1/$R04", {off: 1})
+// {"ok":1,"key":"ST1/$R04","usr":"rtu.PUMPS.ST1.R04","pfx":"PUMPS/ST1/$R04","renewed":1,"disabled":1,"saved":1}
+```

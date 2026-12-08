@@ -1,0 +1,3 @@
+# Written by the engine when RTUs are adopted / merged / retired: each
+# adopted description (the base of the next merge) and the retired ones
+db/*.rtu/
