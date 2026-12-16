@@ -3,6 +3,11 @@
 # Pages. Nothing to do by hand: a push
 # that changes one of those files updates the site a minute later.
 #
+# AyMONmini's pages (docs.aymon.ca/mini/) come from the public AyMON-mini
+# repository, and its install page gets the images of AyMON-mini's latest
+# release. After a new AyMON-mini release or a change there, rebuild by hand:
+#   gh workflow run site -R akya-dev/AyMON
+#
 # While the repository is private the job is skipped (Pages on a private
 # repository needs a paid plan) -- no failed runs, no mails.
 name: site
@@ -49,11 +54,29 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r tools/site/requirements.txt
+      # AyMONmini: its repository beside this one, its latest release's images
+      # beside its installer, and the installer's manifests made from them
+      - uses: actions/checkout@v4
+        with:
+          repository: akya-dev/AyMON-mini
+          path: _mini
+      - name: AyMONmini release images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view -R akya-dev/AyMON-mini --json tagName -q .tagName 2>/dev/null || true)
+          if [ -z "$tag" ]; then echo "AyMON-mini has no release yet: its install page offers no images"; exit 0; fi
+          mkdir -p _mini/installer/firmware
+          gh release download "$tag" -R akya-dev/AyMON-mini -D _mini/installer/firmware \
+            -p 'aymonmini-*.bin' -p SHA256SUMS -p NOTICE -p LICENSE
+          cd _mini/installer
+          python make_manifests.py --ver "${tag#v}" --dir firmware
       - id: pages
         uses: actions/configure-pages@v5
       - run: python tools/site/build.py --build
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}/
+          AYMON_MINI_SRC: ${{ github.workspace }}/_mini
       - uses: actions/upload-pages-artifact@v3
         with:
           path: tools/site/_build/site
