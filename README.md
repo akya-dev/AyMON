@@ -30,6 +30,7 @@ whatever you change goes back to the repository's copy every 3 hours.
   [what the engine is made of](#what-the-engine-is-made-of).
 - **Free to run.** The FREE edition never expires and allows production use
   within 5 documents, 8 connections, 8 devices and 4 logged-in users.
+- **On a microcontroller: [AyMONmini](https://docs.aymon.ca/mini/)** — the same runtime and script engine on an ESP32-S2 or ESP32-S3, installed from the browser.
 
 <table>
 <tr>
