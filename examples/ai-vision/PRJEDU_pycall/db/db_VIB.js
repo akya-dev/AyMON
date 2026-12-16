@@ -42,7 +42,7 @@ function sense(evt)
     var p1 = w * Math.random(), p2 = w * Math.random(), p3 = w * Math.random();
     var x = [];
     for (var i = 0; i < N; i++) {
-        var t = (0.0 + i) / FS;                                         // 0.0 + : the left operand decides the type
+        var t = (0.0 + i) / FS;                                         // 0.0 + : before 4.4.6.912 the left operand decided the type
         var v = 1.6 * Math.sin(w * 25.0 * t + p1)                       // running speed
               + 0.5 * Math.sin(w * 50.0 * t + p2)                       // its 2nd harmonic
               + f * Math.sin(w * 90.0 * t + p3) * (1.0 + 0.3 * Math.sin(w * 25.0 * t))   // the bearing

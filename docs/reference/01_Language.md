@@ -77,18 +77,23 @@ number the low byte is the plain code (`0x0208`, `0x0308`). To test the class, m
 it: `Object.type(v) & 0x0700` is `0x0100` unsigned, `0x0200` signed, `0x0300` float or
 decimal, `0x0400` text or buffer, `0x0500` array, object or null.
 
-### Arithmetic follows the left operand
+### Arithmetic widens its operands
 
-The left operand's type decides the result: [Scripting, difference 1](../03_Scripting.md#eight-places-this-is-not-javascript).
-What that means in detail, measured:
+From engine 4.4.6.912 both operands are widened before an operation: every
+integer (a boolean, 8 to 64 bits, signed or not) to a signed 64-bit integer, a
+32-bit float to a double through its shortest decimal text. Two integers give an
+integer, a double on either side a double, a decimal on either side a decimal
+([Scripting, difference 1](../03_Scripting.md#eight-places-this-is-not-javascript)).
+Measured on 4.4.6.912:
 
 ```js
-7 / 2          // 3
-7.0 / 2        // 3.5
-1 + 0.5        // 2: an integer left rounds the right operand for + - %
-3 * 0.5        // 1: ... and computes * / in float, then cuts the fraction
-10 % 4.5       // 0: 4.5 became 5
-2 * Math.PI    // 6
+7 / 2          // 3.5: two integers stay an integer only when they divide exactly
+10 / 2         // 5
+1 + 0.5        // 1.5
+3 * 0.5        // 1.5
+10 % 4.5       // 1: a float remainder, as fmod
+-7 % 2         // -1: an integer remainder keeps the dividend's sign
+2 * Math.PI    // 6.28318530717959
 Math.PI * 2    // 6.28318530717959
 1 + "5"        // "15": text on either side of + joins
 "5" * 2        // 10: text on the left is a number for - * / % and bitwise
@@ -96,27 +101,37 @@ Math.PI * 2    // 6.28318530717959
 "abc" * 2      // NaN; "" * 2 is 0, as JavaScript
 2 * "5"        // 10: text on the right is read as a number
 null + 1       // 1; null + "a" is "nulla"
-true + 1       // 0: a boolean stays one bit
+true + 1       // 2
 5 / 0          // 0, 5.0 / 0 is 0 too
-9223372036854775807 + 1   // -9223372036854775808: no overflow error
+9223372036854775807 + 1   // -9223372036854775808: exact to 2^63, then it wraps
 -16 >>> 28     // 68719476735: shifts are 64-bit
+3 > 2.6        // 1: comparisons go by value
+"10" < 9       // 0: a text against a number is read as a number
 ```
 
-An unsigned value never goes negative; a hex value stays hex; an `undefined` compares
-oddly: differences 3, 4 and 7 in [Scripting](../03_Scripting.md#eight-places-this-is-not-javascript).
-Two more of the same kind:
+Before 4.4.6.912 the **left** operand's type decided: `7 / 2` was 3, `1 + 0.5`
+was 2, `3 * 0.5` was 1, `2 * Math.PI` 6, `true + 1` 0, an unsigned 32-bit `3 - 5`
+4294967294, and a comparison converted the right side to the left's type
+(`3 > 2.6` was 0). The 912 release writes one WARN line per place where the two
+rules differ (`'/': gives 3.5 -- before 4.4.6.912 it gave 3 (doc/88)`).
 
-* **A `.length` is unsigned.** `"abc".length - 5` is `18446744073709551614`, so
-  `for (var i = s.length - 1; i >= 0; i--)` never ends. Count up, or write
-  `s.length.toINT() - 1`.
+A value written into an attribute is converted to the attribute's type
+(difference 7 in [Scripting](../03_Scripting.md#eight-places-this-is-not-javascript));
+a hex value stays hex in bit operations (difference 4); `undefined` orders like
+NaN, every `<` `>` `<=` `>=` with it is false (before 912 `undefined < 1` was true).
+Two more:
+
+* **A `.length` is a signed 64-bit integer** (from 4.4.6.912; unsigned before).
+  `"abc".length - 5` is -2, and `for (var i = s.length - 1; i >= 0; i--)` ends.
 * **A comparison answers 1 or 0 in the left operand's type.** `'a' == 'a'` is a
   boolean, `1 == 1.0` the integer `1`. It does not matter in an `if`; it shows in
   JSON: `JSON.stringify({t: 1 == 1})` is `{"t":1}`.
 
-A text on the left of `-`, `*`, `/`, `%`, `**` or a bitwise operator, and `+x`,
+A text on either side of `-`, `*`, `/`, `%` or a bitwise operator, and `+x`,
 `-x`, `x++` on a text, read it as JavaScript does (`Number(x)`: the whole text must
-be a number, else NaN) from engine 4.4.3.775; before, the left text came back
-unchanged with no message (`"5" * 2` was `"5"`). This is what a value read from an
+be a number, else NaN): on the left from engine 4.4.3.775 (before, the left text
+came back unchanged with no message: `"5" * 2` was `"5"`), on the right from
+4.4.6.912 (before, it was converted to the left's type: `7 * "1x"` was 7, now NaN). This is what a value read from an
 untyped attribute, a JSON text or a form field is. `undefined` keeps the engine's
 rule (`undefined + 1` is `1`).
 
@@ -638,16 +653,17 @@ The call form reads a number as its text for `length`, `size`, `substr`, `indexO
 text: `(5).padStart(3, "0")` fails ("function not found"), `("" + 5).padStart(3, "0")`
 is `"005"`.
 
-**`s[i]` is not a character.** It is the byte at byte position `i`, as a number:
-`"Hello"[0]` is `72`, and in `"Çay"` `[1]` is `135`, the second byte of `Ç`. Use
-`s.charAt(i)`, `s.at(i)` or `s.substr(i, 1)` for a character, `s.charCodeAt(i)` for its
-code.
+**`s[i]` is the character at `i`**, a one-character text counted in characters,
+as `s.charAt(i)`: `"Hello"[0]` is `"H"`, `"Çay"[1]` is `"a"`, out of range is
+undefined (from engine 4.4.6.912). `s.charCodeAt(i)` gives its code. `s[i] = x` is
+refused with an error line. Before 912 `s[i]` was the byte at byte position `i`, as a
+number (`"Hello"[0]` was `72`, `"Çay"[1]` `135`, the second byte of `Ç`).
 
 Text compares by bytes: `"a" < "b"` is true, and so is `"10" < "9"`.
 
 ### String.length
 
-`String.length(s)` / `s.length` → unsigned 64-bit
+`String.length(s)` / `s.length` → signed 64-bit (unsigned before 4.4.6.912)
 
 The number of characters.
 
@@ -657,8 +673,8 @@ The number of characters.
 String.length(12345)     // 5
 ```
 
-The result is unsigned: `s.length - 1` on an empty text is a huge number, and a loop
-counting down from it never ends. See [Arithmetic](#arithmetic-follows-the-left-operand).
+`s.length - 1` on an empty text is -1. Before 4.4.6.912 the result was unsigned, a huge
+number there, and a loop counting down from it never ended. See [Arithmetic](#arithmetic-widens-its-operands).
 
 ### String.size
 
@@ -991,9 +1007,9 @@ for (var k in a) {}  // k = 0, 1, 2 ..
 ```
 
 `a.length = 2` cuts the array to two elements and `a.length = 5` grows it with
-undefined, as JavaScript (from engine 4.4.3.775; before, the write did nothing). One
-difference from JavaScript: **`a.length` is unsigned**, so `for (var i = a.length - 1; i >= 0; i--)` never ends;
-write `a.length.toINT() - 1`.
+undefined, as JavaScript (from engine 4.4.3.775; before, the write did nothing). `a.length` is a signed
+64-bit integer from engine 4.4.6.912; before it was unsigned and `for (var i = a.length - 1; i >= 0; i--)` never
+ended on an empty array (`a.length.toINT() - 1` was the remedy).
 
 **Size limits** (from engine 4.4.6). A text, a buffer or an array holds at most 1 GB (256 MB on a 32-bit
 board such as an ESP32), so an array holds at most 67 108 864 elements. A step that would go past it, or that
@@ -1006,7 +1022,7 @@ An array also answers these members of its own:
 
 | Member | Does | Returns |
 |---|---|---|
-| `a.length` | number of elements | unsigned 32-bit |
+| `a.length` | number of elements | signed 64-bit (unsigned 32-bit before 4.4.6.912) |
 | `a.size` | room before the next allocation | unsigned 32-bit |
 | `a.resize(n)` | cut to `n`, or grow with undefined | 0 |
 | `a.ins(pos, n)` | insert `n` undefined at `pos` | 0 |
@@ -1140,7 +1156,7 @@ argument.
 
 ### Array.length
 
-`Array.length(x)` → unsigned integer
+`Array.length(x)` → signed 64-bit integer (unsigned before 4.4.6.912)
 
 The elements of an array, the keys of an object, the characters of a text.
 

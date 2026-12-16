@@ -17,8 +17,8 @@ function now_txt(t)
 }
 
 // The points the sampler writes: document, id, a middle value, a swing.
-// Written with a decimal point on purpose: the left operand decides the type
-// of the arithmetic below. Some swings reach over the point's hi now and
+// Written with a decimal point on purpose: before engine 4.4.6.912 the left
+// operand decided the type of the arithmetic below. Some swings reach over the point's hi now and
 // then: "over their limit" on the page has something to show.
 function points()
 {

@@ -21,8 +21,8 @@ function tick(evt)
     var sp   = evt.GetValue("id('SETPOINT')/@val");
     var pump = evt.GetValue("id('PUMP')/@val");
 
-    // Typed arithmetic, left operand decides (PRJEDU_101): n is an
-    // unsigned integer, so the float goes on the left.
+    // Before engine 4.4.6.912 the left operand decided the type (PRJEDU_101):
+    // n is an unsigned integer, so n / 20.0 divided as integers there.
     var drain = 1.2 + 0.8 * Math.sin(n / 20.0);
 
     if (pump == 1 && lvl > sp + 3.0) pump = 0;

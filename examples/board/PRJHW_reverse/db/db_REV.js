@@ -1,5 +1,5 @@
-//PRJHW_reverse: the nearer the obstacle, the faster the beep and the fuller the bar. Floats on the left: this
-//script language keeps the left operand's type.
+//PRJHW_reverse: the nearer the obstacle, the faster the beep and the fuller the bar. Floats on the left: before
+//engine 4.4.6.912 this script language kept the left operand's type.
 var g_cm = -1.0;
 var g_tick = 0;
 var g_beep = 0;

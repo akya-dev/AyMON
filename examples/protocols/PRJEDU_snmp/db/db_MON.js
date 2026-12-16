@@ -45,6 +45,6 @@ function report(evt)
     var dsc = evt.GetValue("id('DESCR')/@val");
 
     evt.Log(4, "MON: level " + lvl + " %, temp " + tmp + " C, pump " + (pmp == 1 ? "on" : "off")
-             + ", starts " + str + ", agent up " + (upt / 100) + " s ('" + dsc + "')");
+             + ", starts " + str + ", agent up " + Math.floor(upt / 100) + " s ('" + dsc + "')");
     return 0;
 }

@@ -4,11 +4,11 @@
 // Everything a master can read is an <io> in db_PLC.xml. This file only
 // moves the numbers; serving them is the engine's job, not script's.
 //
-// TRAP -- ARITHMETIC IS TYPED, AND THE LEFT OPERAND DECIDES.
-// g_tick/20.0 is INTEGER division, because g_tick is an integer: it gives
-// 0 for the first twenty seconds and the sine never moves. Put the float
-// on the LEFT (0.05 * g_tick) and it is a float multiplication. There is
-// no error and no log line; the value is simply wrong.
+// TRAP (before engine 4.4.6.912) -- THE LEFT OPERAND DECIDED THE TYPE.
+// g_tick/20.0 was INTEGER division, because g_tick is an integer: it gave
+// 0 for the first twenty seconds and the sine never moved, with no error
+// and no log line. With the float on the LEFT (0.05 * g_tick) it is a
+// float multiplication on any engine; from 912 both sides are widened.
 // =====================================================================
 
 var g_tick  = 0;

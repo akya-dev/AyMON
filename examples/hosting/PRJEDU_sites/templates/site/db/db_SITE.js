@@ -4,8 +4,8 @@
 // The same file is in roots\ACME, roots\BETA and templates\site: a root
 // is an ordinary project, and every root made from the template runs it.
 //
-// This script language keeps the LEFT operand's type: 1 / 2.5 is an
-// integer. Every sum here starts from a float.
+// Before engine 4.4.6.912 this script language kept the LEFT operand's
+// type (1 / 2.5 was an integer), so every sum here starts from a float.
 // =====================================================================
 
 var g_seen = "";       // what doc('*') finds from here

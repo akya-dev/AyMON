@@ -5,9 +5,9 @@
 // state, the reason it knows, two counters and the product into
 // registers 0..5, where the MES's next poll finds them.
 //
-// Script arithmetic takes the type of its LEFT operand: an integer on
-// the left makes the whole expression an integer (5 / 2.0 is 2). Every
-// sum that must stay a fraction starts with 0.0 +.
+// Before engine 4.4.6.912 script arithmetic took the type of its LEFT
+// operand: an integer on the left made the whole expression an integer
+// (5 / 2.0 was 2). Every sum that must stay a fraction starts with 0.0 +.
 // =====================================================================
 
 function start(evt)

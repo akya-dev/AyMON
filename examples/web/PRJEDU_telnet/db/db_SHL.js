@@ -30,8 +30,8 @@ function tick(evt)
     var pump = evt.GetValue("id('PUMP')/@val");
     var man  = evt.GetValue("id('MAINT')/@val");
 
-    // The left operand decides the type of the result, so start with the
-    // double: 'lvl + ...' is floating point, '1 + lvl' would not be.
+    // Before engine 4.4.6.912 the left operand decided the type of the
+    // result: 'lvl + ...' was floating point, '1 + lvl' was not.
     lvl = lvl + (pump ? 1.7 : -1.1) + (Math.random() - 0.5);
 
     if (!man) {

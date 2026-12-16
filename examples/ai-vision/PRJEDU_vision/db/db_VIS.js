@@ -211,7 +211,7 @@ function verdict(evt, bad)
 function passed_by(s)
 {
     var i = 0 + s - 1;                  // 0 + first: s may come as an unsigned number,
-                                        // and the left operand decides the arithmetic
+                                        // and before 4.4.6.912 the left operand decided
     if (i < 4) return 0;
     return Math.floor((i - 4) / 8) + 1;
 }

@@ -171,26 +171,33 @@ failed one throws with the reason in `e.message`. `10_Two_Engines` has the rest 
 The language is close enough to JavaScript to be readable and different enough
 to bite. These eight are the ones that actually cost people an afternoon.
 
-**1 — Arithmetic is typed, and the LEFT operand decides.**
+**1 — Numbers are 64-bit integers or doubles, and the engine keeps them apart.**
+
+From engine 4.4.6.912 both operands are widened before an operation, so the
+order and the type of a register no longer cut the answer:
 
 ```js
 var c = 1234;               // an integer
-c / 12                      // 102
-c / 12.0                    // 102 as well: the left operand is still an integer
-(0.0 + c) / 12              // 102.833333333333: what you meant
-c.toFLT() / 12              // the same
-20 + 0.22                   // 20
-Math.round(x) / 100.0       // still an integer: Math.round returned one
+c / 12                      // 102.83333333333333: integers stay an integer only when they divide exactly
+c / 2                       // 617
+20 + 0.22                   // 20.22
+Math.floor(c / 12)          // 102: write this when you mean to cut
+9223372036854775807 + 1     // -9223372036854775808: exact to 2^63, then it wraps
+5 / 0                       // 0, not Infinity
 ```
 
-There is no error and no log line. A decimal point on the **right** changes
-nothing: make the **left** operand a float, with `0.0 + c` or `c.toFLT()`. A
-value read from a `0x0308` attribute is a float already.
+**Before 4.4.6.912 the LEFT operand's type decided** (`c / 12` was 102,
+`20 + 0.22` was 20) with no error and no log line. The 912 release computes the
+old answer as well and writes one WARN line per place where they differ
+(`'/': gives 102.83333333333333 -- before 4.4.6.912 it gave 102 (doc/88)`):
+search the logs for `(doc/88)` after the first run.
 
 A **text** on the left is the exception since engine 4.4.3.775: for `-`, `*`, `/`,
 `%` and the bitwise operators it is read as a JavaScript number (`"5" * 2` is 10,
 `"5" / 2` is 2.5, `+"5"` is 5); before, the text came back unchanged. `+` with a text
-still joins. `Number(x)` and `String(x)` work as in JavaScript, and a function called
+still joins. A text on the RIGHT is read the same way since 4.4.6.912 (`2 * "5"` is
+10, `7 * "1x"` NaN; before, it was converted to the left's type and `7 * "1x"` was
+7). `Number(x)` and `String(x)` work as in JavaScript, and a function called
 with more arguments than it declares drops the extra ones (it was an error).
 
 **2 — `x == ""` does not catch a missing value.** A missing JSON key, an
@@ -203,13 +210,15 @@ for all of them — and `x == null` only where the value cannot be an empty text
 **3 — Ordering operators with `undefined` are not JS.** `undefined < 1` is
 true. Do not rely on them; test for the missing value first.
 
-**4 — Hex values stay hex.** Arithmetic on a hex-subtype value (such as
-`evt.stan`) produces a hex result, so a result you print or concatenate reads as
-hex. Comparing works by number, against a number or a hex text alike. Measured
-on `sta` = `0x0303`:
+**4 — Hex values stay hex in bit operations.** A bit operation with a
+hex-subtype value (such as `evt.stan`) on the left gives a hex result, so it
+prints and concatenates as hex; arithmetic gives a plain number (from 4.4.6.912;
+before, `h + 1` was `0x0304`). Comparing works by value, against a number or a
+hex text alike. Measured on `sta` = `0x0303`:
 
 ```js
-h + 1                 // 0x0304, not 772
+h | 0x10              // 0x0313
+h + 1                 // 772
 h == 771              // true
 h == "0x0303"         // true
 (h & 3) == 3          // true: this is how to test a run state
@@ -229,26 +238,32 @@ time; a metacharacter in one is a **compile error** with a line and column,
 not a silent wrong answer.
 
 **6 — String indices are characters, not bytes.** `String.length` counts
-characters, `String.size` counts bytes. The difference only shows up outside
-ASCII — which means it shows up in production and not in your test.
+characters, `String.size` counts bytes, and `s[i]` is the character at `i` as a
+one-character text (`"Çay"[1]` is `"a"`). The difference only shows up outside
+ASCII — which means it shows up in production and not in your test. For a
+character's code use `s.charCodeAt(i)`, for bytes a `Buffer`. Before engine
+4.4.6.912 `s[i]` was the BYTE at byte position `i`, as a number (`"AB"[1] + 1` was
+67, it is `"B1"` now; the 912 release writes a WARN line where that changed), and
+`s[i] = x` is refused with an error line.
 
-**7 — An integer attribute can be unsigned.** In `val_typ` the class
-`0x01..` is UNSIGNED and `0x02..` signed: `0x0104` is an unsigned 32-bit
-integer, `0x0204` a signed one, `0x0108` / `0x0208` the 64-bit pair. Read an
-unsigned value and subtract, and the result does not go negative, it wraps:
+**7 — An attribute keeps its own type.** In `val_typ` the class `0x01..` is
+UNSIGNED and `0x02..` signed: `0x0104` is an unsigned 32-bit integer, `0x0204` a
+signed one, `0x0108` / `0x0208` the 64-bit pair, `0x0308` a double. A script
+computes with the value widened (difference 1), but **a value written into an
+attribute is converted to the attribute's type**: rounded half away from zero,
+then cut to its width.
 
 ```js
-// U32 is val="3" val_typ="0x0104",  I32 the same with val_typ="0x0204"
-get(evt, "U32") - 5              // 4294967294
-get(evt, "I32") - 5              // -2
-parseInt("" + get(evt, "U32")) - 5   // -2
+// U32 is val="3" val_typ="0x0104",  I16 is val_typ="0x0202"
+get(evt, "U32") - 5              // -2
+evt.SetValue("id('U32')/@val", get(evt, "U32") - 5)   // stores 4294967294
+evt.SetValue("id('I16')/@val", 7 / 2)                 // stores 4 (3.5 rounded)
 ```
 
-Keep time stamps and anything you subtract in a signed type (`0x0208` for
-milliseconds), or read it through `parseInt`. `Time.GetTimeMs()` itself is
-signed from engine 4.3.4.466 on; before that it was unsigned and
-`now - later` wrapped the same way — `0.0 + Time.GetTimeMs()` is the old
-remedy, and it still works.
+Keep time stamps and anything that can go negative in a signed type (`0x0208`
+for milliseconds), and a value with a fraction in a `0x0308` attribute. Before
+engine 4.4.6.912 the unsigned value wrapped already in the script
+(`get(evt, "U32") - 5` was 4294967294) and `7 / 2` stored 3.
 
 **8 — The library's names mean something else.** Measured:
 
@@ -257,6 +272,23 @@ remedy, and it still works.
 [10, 9, 1].sort()               // [1, 9, 10]: by value, not as text
 if (true) { let q = 5; } q      // 5: let has no block scope
 ```
+
+**Scope is dynamic, and there are no closures.** A name a function does not
+declare is looked up in the function that CALLED it, then in that one's caller,
+then in the module; a function made inside another does not keep the variables
+it was made beside. Measured:
+
+```js
+function b() { q = 5; }                    // no var: finds the caller's q
+function a() { var q = 1; b(); return q; } // 5 (JavaScript: 1)
+function mk() { var n = 7; return function () { return n; }; }
+var f = mk(); f()                          // undefined (JavaScript: 7)
+```
+
+Declare every variable a function uses with `var`, and pass what an inner
+function needs as an argument. `sort(function (a, b) {..})` is refused with an
+error line from engine 4.4.6.912 (before, the comparator was silently ignored):
+sort by value and `reverse()` for the other order.
 
 ## Decimals and times
 
@@ -274,7 +306,7 @@ more, and both live in an attribute with no allocation:
 ```js
 var a = "12.50".toDEC();
 a + 1                    // 13.50: a decimal
-1 + a                    // 14: the left operand decides, and it is an integer (difference 1)
+1 + a                    // 13.50: a decimal on either side gives a decimal (before 4.4.6.912: 14)
 var t = "2026-10-01T12:00:00+03:00".toDTM();
 t + 1000                 // a second later: t ± a number keeps a time
 t - t2                   // milliseconds

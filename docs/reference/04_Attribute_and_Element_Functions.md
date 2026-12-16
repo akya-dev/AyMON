@@ -185,8 +185,9 @@ expression's result; `evt` is available in it.
 ```
 
 5 written: `E1` 11, `E2` 15, `E3` 2.5 (`function half(evt) { return evt.valn / 2.0; }`).
-The left operand decides integer or float ([Scripting](../03_Scripting.md#eight-places-this-is-not-javascript)):
-`evt.valn / 2.0` with an integer written is an integer division — `E3` got 2.5 only
+`evt.valn / 2.0` with an integer 5 written is 2.5 from engine 4.4.6.912
+([Scripting](../03_Scripting.md#eight-places-this-is-not-javascript)); before it the left
+operand decided, so an integer written gave an integer division — `E3` got 2.5 only
 because `val` is a float.
 
 ### ATR.inc

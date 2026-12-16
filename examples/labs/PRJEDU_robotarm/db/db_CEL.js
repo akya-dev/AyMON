@@ -16,8 +16,8 @@ function start(evt)
 }
 
 // Milliseconds now, as a float. Time.GetTimeMs() is an UNSIGNED 64-bit
-// integer: 'now - t' with a t written a moment later by another thread
-// is not -5 but 18446744073709551611. Floats first.
+// integer: before engine 4.4.6.912 'now - t' with a t written a moment
+// later by another thread was not -5 but 18446744073709551611. Floats first.
 function ms() { return 0.0 + Time.GetTimeMs(); }
 
 function get(evt, id)    { return evt.GetValue("id('" + id + "')/@val"); }

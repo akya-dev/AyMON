@@ -40,7 +40,7 @@ function num(evt, adr)   { return parseFloat("" + evt.GetValue(adr)); }
 function rule(evt, id)   { return num(evt, "id('" + id + "')/@val"); }
 
 // GetTimeMs is an unsigned integer: in a float before any subtraction,
-// or "now - later" wraps round to four billion.
+// or (before engine 4.4.6.912) "now - later" wrapped round.
 function now_ms()        { return 0.0 + Time.GetTimeMs(); }
 
 function say(evt, txt)

@@ -64,8 +64,8 @@ function read(evt)
     var n = evt.obj.cnt + 1;
     evt.obj.cnt = n;
 
-    // Left operand decides the type -- 0.05 * n is a float multiplication,
-    // n / 20.0 would be integer division. (Same trap as PRJEDU_101.)
+    // 0.05 * n is a float multiplication; before engine 4.4.6.912 the left
+    // operand decided the type and n / 20.0 was integer division. (PRJEDU_101.)
     var val = 20.0 + 8.0 * Math.sin(0.05 * n);
     var tag = "TANK_TEMP";
 

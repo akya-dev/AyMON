@@ -32,8 +32,8 @@ function tick(evt)
         phase = 1;
     }
 
-    // (0.0 + t): arithmetic takes the LEFT operand's type, and t is an
-    // integer - t / 15.0 would divide as integers
+    // (0.0 + t): before engine 4.4.6.912 arithmetic took the LEFT operand's
+    // type, and t is an integer - t / 15.0 divided as integers
     if (phase == 0) lvl = 52.0 + 6.0 * Math.sin((0.0 + t) / 15.0);
     else if (phase == 1) {
         lvl = lvl + 2.5;

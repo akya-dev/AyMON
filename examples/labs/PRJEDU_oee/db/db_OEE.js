@@ -8,10 +8,10 @@
 //
 // Every time is kept in whole MILLISECONDS (integers) and every count as
 // an integer; ratios are taken once, at the end, with 0.0 + on the left.
-// In this script language the LEFT operand decides the type of an
-// expression, so 750 / 1000 is 0 and 0.0 + 750 / 1000 is still 0 - it
-// has to be (0.0 + 750) / 1000. Math.round answers an INTEGER, so
-// Math.round(x) / 10.0 is an integer division too (see sec()).
+// Before engine 4.4.6.912 the LEFT operand decided the type of an
+// expression, so 750 / 1000 was 0 and 0.0 + 750 / 1000 still 0 - it
+// had to be (0.0 + 750) / 1000. Math.round answers an INTEGER, so
+// Math.round(x) / 10.0 was an integer division too (see sec()).
 //
 // SQL: one SQL.attach per function that needs it, handed to the helpers
 // it calls (a second attach inside would take a second pool slot).

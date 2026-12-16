@@ -32,8 +32,8 @@ function num(v)
 }
 
 // The points the sampler writes: document, id, a middle value, a swing.
-// The middle values are written with a decimal point on purpose: the left
-// operand decides the type of the arithmetic below.
+// The middle values are written with a decimal point on purpose: before
+// engine 4.4.6.912 the left operand decided the type of the arithmetic below.
 function points()
 {
     return [["LINE/L1", "L1_LT1", 62.0, 8.0], ["LINE/L1", "L1_PT1", 3.2, 0.4], ["LINE/L1", "L1_ST1", 480.0, 40.0],

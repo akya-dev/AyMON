@@ -88,13 +88,14 @@ back with: 4 batches, set point 61.5, shift 0, 4 rows, since this start 0
 ## Three traps of the script, all in this example
 
 The language looks like JavaScript and is not ([03_Scripting](../../../docs/03_Scripting.md)).
-Arithmetic keeps the **left** operand's type:
+Before engine 4.4.6.912 arithmetic kept the **left** operand's type (from 912 both sides are
+widened first; the code works on either):
 
-* `BATCHES` is an unsigned counter, so `n % 11 - 5` would wrap around below zero:
+* `BATCHES` is an unsigned counter, so `n % 11 - 5` wrapped around below zero:
   `parseFloat` makes it a double first.
-* `Math.round` answers an integer, so `Math.round(x * 10) / 10` divides as integers (61.5 → 61):
+* `Math.round` answers an integer, so `Math.round(x * 10) / 10` divided as integers (61.5 → 61):
   `tenth()` in `db_MIX.js` goes through a double.
-* A list's `length` is unsigned, so `for (i = length - 1; i >= 0; i--)` never ends — it held the
+* A list's `length` was unsigned, so `for (i = length - 1; i >= 0; i--)` never ended — it held the
   web listener's thread the first time this page was written. `index.ayp` counts up instead.
 
 ## Files

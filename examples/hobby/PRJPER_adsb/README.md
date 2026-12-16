@@ -172,9 +172,9 @@ Three things the measuring found, all fixed:
   elements in 38 seconds.
 - **`Time.GetTimeMs()` is an unsigned integer** (found later, in
   `PRJEDU_robotarm`): `now - seen`, with a `seen` stamped by the stream a
-  moment after `main.tick` read the clock, wraps to an enormous number
-  instead of going negative, and forgets an aircraft that was heard a
-  millisecond ago. `main.tick` now reads the clock as a float.
+  moment after `main.tick` read the clock, wrapped to an enormous number
+  instead of going negative before engine 4.4.6.912, and forgot an
+  aircraft that was heard a millisecond ago. `main.tick` now reads the clock as a float.
 
 ## Try this
 

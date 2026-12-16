@@ -37,16 +37,16 @@ function read_sensor(evt)
     var c = evt.GetValue("id('COUNT')/@val");
 
     // ---- THE ONE THING THAT SURPRISES EVERY NEWCOMER -------------------
-    // ARITHMETIC HERE IS TYPED, NOT JavaScript's "everything is a double",
-    // and THE LEFT OPERAND DECIDES THE TYPE OF THE RESULT.
-    // COUNT is an unsigned 32-bit attribute, so 'c' is an INTEGER:
-    //     c / 12               integer / integer -> 0, 0, 0, ... for c < 12
-    //     20 + 0.22            integer + float   -> 20
-    //     Math.round(x) / 100.0   integer / float -> still an integer
-    // Put the float on the LEFT, or make the left operand a float:
-    //     c / 12.0             20.0 + 0.22
-    // This is not a bug to work around: it is how a control engine keeps a
-    // 16-bit register 16 bits wide. Be deliberate about your literals.
+    // NUMBERS HERE ARE TYPED: integers and doubles are kept apart.
+    // COUNT is an unsigned 32-bit attribute, so 'c' is an INTEGER. From engine
+    // 4.4.6.912 an operation widens both sides first:
+    //     c / 12               0.58.. for c = 7 (an integer only when it divides exactly)
+    //     20 + 0.22            20.22
+    //     Math.floor(c / 12)   when you mean to cut
+    // Before 4.4.6.912 the LEFT operand decided (c / 12 was 0 for c < 12,
+    // 20 + 0.22 was 20), which is why the float is on the left below.
+    // A value WRITTEN into an attribute is still converted to its type: that
+    // is how a control engine keeps a 16-bit register 16 bits wide.
     // --------------------------------------------------------------------
     var v = 20.0 + 12.0 * Math.sin(c / 12.0) + (Math.random() - 0.5);
     var f = v * 9.0 / 5.0 + 32.0;

@@ -48,7 +48,7 @@ var lv = ["normal", "warning", "ALARM", "EMERGENCY"];
 <h2>The last ten batches <span class="kept">kept, rows made and removed at run time</span></h2>
 <table>
   <tr><th>Batch</th><th>kg</th><th>s ago</th></tr>
-<% // newest first. Not 'for (i = length - 1; i >= 0; i--)': length is unsigned, so is i, and i >= 0 never ends
+<% // newest first. Not 'for (i = length - 1; i >= 0; i--)': before 4.4.6.912 length was unsigned, so was i, and i >= 0 never ended
    for (var k = 0; k < s.jobs.length; k++) { var j = s.jobs[s.jobs.length - 1 - k]; -%>
   <tr><td class="num"><%= j.n %></td><td class="num"><%= j.kg %></td><td class="num"><%= j.ago %></td></tr>
 <% } -%>

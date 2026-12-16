@@ -10,8 +10,8 @@
 // A step sequence is the whole program's state: one number, STEP, and the
 // time it was entered. Everything else is worked out again every scan.
 //
-// Typed arithmetic: the left operand decides, and an untyped attribute
-// comes back as text. get() turns everything into a float.
+// Typed arithmetic: before engine 4.4.6.912 the left operand decided, and
+// an untyped attribute comes back as text. get() turns everything into a float.
 // =====================================================================
 
 function start(evt)

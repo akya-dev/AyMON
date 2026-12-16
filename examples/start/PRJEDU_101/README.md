@@ -67,18 +67,22 @@ once a second; everything else in the log is a consequence.
 
 ## Two traps this example deliberately walks into
 
-**1. Arithmetic is typed, and the left operand decides.** `COUNT` is an
-unsigned 32-bit attribute, so in the script `c` is an integer:
+**1. Numbers are typed: integers and doubles are kept apart.** `COUNT` is an
+unsigned 32-bit attribute, so in the script `c` is an integer. From engine
+4.4.6.912 an operation widens both sides first:
 
 ```js
-c / 12                      // integer / integer -> 0 while c < 12
-20 + 0.22                   // integer + float   -> 20
-Math.round(x) / 100.0       // integer / float   -> still an integer
-c / 12.0                    // float             -> what you meant
+c / 12                      // 0.5833333333333334 for c = 7: integers stay an integer only when they divide exactly
+c / 2                       // 3 for c = 6
+20 + 0.22                   // 20.22
+Math.floor(c / 12)          // 0: write this when you mean to cut
 ```
 
-This is not JavaScript's "everything is a double". It is how a control engine
-keeps a 16-bit register 16 bits wide. Be deliberate about your literals.
+Before 4.4.6.912 the **left** operand's type decided: `c / 12` was 0 while
+c < 12, `20 + 0.22` was 20, and the float had to be on the left (`c / 12.0`).
+That engine writes one WARN line `.. (doc/88)` wherever the new answer differs.
+What did not change: a value written into an attribute is converted to its
+type, which is how a control engine keeps a 16-bit register 16 bits wide.
 
 **2. Inside a `*_fnc` chain, the attribute still holds the OLD value.** The
 value being written is `evt.valn`. This example does not get bitten by it

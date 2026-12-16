@@ -14,9 +14,9 @@ function start(evt)
     return 0;
 }
 
-// Every number read here is turned into a float: in this script language
-// the LEFT operand decides the arithmetic - an integer on the left makes
-// 3 / 10 come out as 0, and a text on the left makes + a concatenation.
+// Every number read here is turned into a float: before engine 4.4.6.912
+// the LEFT operand decided the arithmetic - an integer on the left made
+// 3 / 10 come out as 0 - and a text on the left makes + a concatenation.
 function get(evt, id) { return parseFloat("" + evt.GetValue("id('" + id + "')/@val")); }
 
 // a normally distributed number, mean 0, standard deviation 1 (Box-Muller)

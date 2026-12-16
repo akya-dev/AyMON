@@ -1,5 +1,5 @@
 //PRJHW_fan: the temperature decides the fan; the button forces it full for as long as it is latched on.
-//This script language keeps the LEFT operand's type: 1 / 2.5 is an integer. Every sum here starts from a float.
+//Before engine 4.4.6.912 this script language kept the LEFT operand's type (1 / 2.5 was an integer), so every sum here starts from a float.
 var g_temp = 0.0;      //degrees, from the thermistor
 var g_set = 0.0;       //degrees, from the knob: where the fan starts
 var g_duty = 0;        //percent

@@ -21,7 +21,7 @@ Then open **http://127.0.0.1:8120/**. On Linux: `./run.sh`.
 | The button | `<bi pro_fni="evt">`: an interrupt, `pro_gpio_deb` on the kernel's timestamps | XML |
 | The decision | a 1 s timer, `main.ctl` | `db/db_FAN.js` |
 
-The script language keeps the **left** operand's type: `1 / 2.5` is an integer. Every sum in `db_FAN.js` starts from a float for that reason.
+Before engine 4.4.6.912 the script language kept the **left** operand's type: `1 / 2.5` was an integer. Every sum in `db_FAN.js` starts from a float for that reason.
 
 ## With real parts
 

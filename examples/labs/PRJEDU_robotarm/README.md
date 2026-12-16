@@ -325,14 +325,15 @@ On a Windows 11 laptop, engine 4.3.4.464, and on Linux (WSL, Ubuntu 22.04):
 Five things the measuring found, all fixed before this was written — and
 worth knowing for any script you write:
 
-- **`Time.GetTimeMs()` is an unsigned 64-bit integer.** `now - t` with a `t`
-  another thread wrote a moment after `now` was read is not −5 but
-  18 446 744 073 709 551 611. The cell's reply timeout fired 15 ms after a
+- **`Time.GetTimeMs()` is an unsigned 64-bit integer.** Before engine
+  4.4.6.912, `now - t` with a `t` another thread wrote a moment after `now`
+  was read was not −5 but 18 446 744 073 709 551 611. The cell's reply timeout fired 15 ms after a
   question, and every answer after it went to the wrong question. Both
   documents now read the clock as a float: `0.0 + Time.GetTimeMs()`.
-- **`9003 / 60000.0` is 0** when 9003 is an integer: the left operand
-  decides the arithmetic. Parts a minute stayed at 0 until the
-  subtraction was made a float too.
+- **`9003 / 60000.0` was 0** when 9003 is an integer: before engine
+  4.4.6.912 the left operand decided the arithmetic. Parts a minute stayed
+  at 0 until the subtraction was made a float too. From 912 both sides are
+  widened and the answer is 0.15005.
 - **`val_fnc` does not run on an element whose `val_typ` has no function
   bit** (`0x1000`, `0x2000` or `0x3000`): `0x0401` stores the page's command
   and runs nothing, `0x1401` runs `main.on_cmd`.

@@ -10,8 +10,8 @@
 // Everything is a <var> of this document, so every term of the loop can
 // be watched while it runs.
 //
-// TYPED ARITHMETIC. In this script language the LEFT operand decides:
-// 3 / 10 is 0 when 3 is an integer, and 0.0 + "0.5" is the text "00.5".
+// TYPED ARITHMETIC. Before engine 4.4.6.912 the LEFT operand decided:
+// 3 / 10 was 0 when 3 is an integer. And 0.0 + "0.5" is the text "00.5".
 // get() below turns every value into a float, and every constant here is
 // written with its decimal point.
 // =====================================================================

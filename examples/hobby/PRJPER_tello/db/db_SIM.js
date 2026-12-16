@@ -146,8 +146,8 @@ function video_tick(evt)
 //   wait       the command whose "ok" is sent at the end ("" for none)
 function task_new(evt, fwd, left, up, spd, turn, hold, land, wait)
 {
-    // Typed arithmetic: the LEFT operand decides, so every number that
-    // may arrive as an integer is turned into a float first.
+    // Typed arithmetic: before engine 4.4.6.912 the LEFT operand decided, so
+    // every number that may arrive as an integer is turned into a float first.
     var f = 0.0 + fwd, l = 0.0 + left;
     var r = deg2rad(evt.GetValue("id('YAW')/@val"));
     var t = {

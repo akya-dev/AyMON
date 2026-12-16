@@ -11,8 +11,8 @@ function init(evt)
     return 0;
 }
 
-// x rounded to a tenth. Math.round answers an INTEGER and arithmetic keeps the left operand's type,
-// so 'Math.round(x * 10) / 10' would divide as integers (61.5 -> 61): make it a double first.
+// x rounded to a tenth. Math.round answers an INTEGER, and before engine 4.4.6.912 arithmetic kept the
+// left operand's type, so 'Math.round(x * 10) / 10' divided as integers (61.5 -> 61): a double first.
 function tenth(x)
 {
     return parseFloat("" + Math.round(x * 10)) / 10;
@@ -33,13 +33,13 @@ function batch(evt)
 {
     var n = evt.GetValue("id('BATCHES')/@val") + 1;
     var sp = evt.GetValue("id('SP')/@val");
-    // a little off the set point. Arithmetic keeps the LEFT operand's type: n is an unsigned counter,
-    // so (n % 11 - 5) would wrap around; parseFloat makes it a double first.
+    // a little off the set point. n is an unsigned counter, and before engine 4.4.6.912 arithmetic kept
+    // the LEFT operand's type, so (n % 11 - 5) wrapped around; parseFloat makes it a double first.
     var off = parseFloat("" + ((n * 7) % 11)) - 5;
     var kg = tenth(sp + off / 10);
     evt.SetValue("id('BATCHES')/@val", n);
     evt.SetValue("id('SINCE')/@val", evt.GetValue("id('SINCE')/@val") + 1);
-    evt.SetValue("id('HOURS')/@val", evt.GetValue("id('HOURS')/@val") + 1.0 / 3600);   // 1.0: 1 / 3600 is 0 in integers
+    evt.SetValue("id('HOURS')/@val", evt.GetValue("id('HOURS')/@val") + 1.0 / 3600);   // 1.0: 1 / 3600 was 0 before 4.4.6.912
     evt.SetValue("id('LAST')/@val", "batch " + n + ": " + kg + " kg");
     job(evt, n, kg);
     // the last ten rows stay; by the row's own number, not by a counter kept elsewhere

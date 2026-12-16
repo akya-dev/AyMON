@@ -153,7 +153,8 @@ function read(evt)
 
     var n = evt.obj.cnt + 1;
 
-    // Left operand decides the type -- 0.05 * n is a float multiplication.
+    // 0.05 * n is a float multiplication (before engine 4.4.6.912 the left
+    // operand decided the type, so the float goes first).
     // Rounded HERE, not in SQL: PostgreSQL has no round(float, 2).
     var val = 0.01 * Math.round(100.0 * (20.0 + 8.0 * Math.sin(0.05 * n)));
     var tag = "TANK_TEMP";
@@ -226,8 +227,8 @@ function summary(evt)
 // Two decimals, for the log. Done in script because PostgreSQL has no
 // round(float, 2), and because a float the database stored as 20.4 may come
 // back as 20.400000000000002 -- the driver prints every digit it has.
-// 100.0 * v first: the LEFT operand decides the type, so this multiplies
-// as a float even when getdata() handed back text.
+// 100.0 * v first: a number on the left multiplies as a float even when
+// getdata() handed back text.
 function r2(v)
 {
     return 0.01 * Math.round(100.0 * v);

@@ -36,10 +36,10 @@ function tick(evt)
     var tmp = evt.GetValue("doc('PRC/P01')/id('TEMP')/@val");
     var pmp = evt.GetValue("doc('PRC/P01')/id('PUMP')/@val");
 
-    // Demand varies through the day. 0.05 * n is a FLOAT multiplication
-    // because the LEFT operand is a float; n / 20 would be integer division
-    // and would sit at 0 for twenty seconds. The script language takes its
-    // arithmetic type from the left operand. (Same trap as PRJEDU_101.)
+    // Demand varies through the day. 0.05 * n is a FLOAT multiplication.
+    // Before engine 4.4.6.912 the script language took its arithmetic type
+    // from the left operand, so n / 20 was integer division and sat at 0
+    // for twenty seconds. (Same trap as PRJEDU_101.)
     var draw = 1.6 + 0.9 * Math.sin(0.05 * n);
 
     // Hysteresis: start the pump low, stop it high. A real station has
