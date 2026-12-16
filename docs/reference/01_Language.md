@@ -995,6 +995,13 @@ undefined, as JavaScript (from engine 4.4.3.775; before, the write did nothing).
 difference from JavaScript: **`a.length` is unsigned**, so `for (var i = a.length - 1; i >= 0; i--)` never ends;
 write `a.length.toINT() - 1`.
 
+**Size limits** (from engine 4.4.6). A text, a buffer or an array holds at most 1 GB (256 MB on a 32-bit
+board such as an ESP32), so an array holds at most 67 108 864 elements. A step that would go past it, or that
+cannot get its memory, is a script error with its line and column: the function stops there, the value stays
+as it was, and the nearest `catch` has the reason in `e.message`. `a.length = n` grows an array up to that
+count; `repeat`, `padStart` and `padEnd` past 16 M characters are an error (they answered an empty or an
+unchanged text before); `a[-1] = x` is refused. Before 4.4.6 a value that went past the limit ended the engine.
+
 An array also answers these members of its own:
 
 | Member | Does | Returns |
