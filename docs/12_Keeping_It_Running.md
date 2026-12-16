@@ -59,9 +59,11 @@ TH_SLOW.hlt: sta alarm NORMAL -> ALARM+new [worker 0 running one node for 2 s] (
 TH_SLOW.hlt: sta alarm ALARM+new -> ALARM [acknowledged by the operator] (sta=0x030B)
 ```
 
-**To acknowledge**, write `sta` with NEW cleared and the same level: `sta &= ~0x0040`. A
-condition still present stays, without NEW; a latched event goes. Write `0x00C0` to inhibit
-the object, `0x0080` to show levels without NEW. A plain `0x0303` does not acknowledge.
+**To acknowledge**, write `sta` with NEW cleared and the same level: `sta &= ~0x0040`
+(engine 4.4.6.912 writes one `(doc/88)` WARN line where this runs, because `~` is 64 bits
+wide now; the result is the same). A condition still present stays, without NEW; a latched
+event goes. Write `0x00C0` to inhibit the object, `0x0080` to show levels without NEW. A
+plain `0x0303` does not acknowledge.
 
 With `alm_adr` on the document (`11_Records_and_Saving`) every change of the level is also a
 record in the alarm list: `fnc` is `<kind>_<source>` (`thrsta_wdt`, `consta_lnk`,

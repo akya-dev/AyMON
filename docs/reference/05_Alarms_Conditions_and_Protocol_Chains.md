@@ -57,8 +57,10 @@ The value functions (`onlvl`, `onequ`, `onand`, `onin`) share these rules, measu
   the file at start is not judged: `val="96"` with a limit of 90 starts as `0x0303`.
 * **A rise sets NEW.** `0x0303` → `0x034B` for an alarm. A return to normal keeps NEW
   until someone acknowledges: `0x0343`.
-* **To acknowledge**, write `sta` with NEW cleared: `sta &= ~0x0040` gives `0x030B`. A
-  later change at the same level leaves it acknowledged; a new level sets NEW again.
+* **To acknowledge**, write `sta` with NEW cleared: `sta &= ~0x0040` gives `0x030B`
+  (engine 4.4.6.912 writes one `(doc/88)` WARN line where this runs, because `~` is 64 bits
+  wide now; the result is the same). A later change at the same level leaves it
+  acknowledged; a new level sets NEW again.
   An acknowledged alarm that clears goes straight to `0x0303`.
 * **Writing `0x0303`** clears the level of a value alarm until the value next changes:
   `0x034F` → `0x0303`, then 97 → `0x034F` again. (The health bits of `<xdb>`, `<con>` and
