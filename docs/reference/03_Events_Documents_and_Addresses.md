@@ -491,8 +491,26 @@ is one.
 
 ### new XDB_EVT
 
-`new XDB_EVT(evt)` exists, but in a script it makes an empty object: no fields, and
-calling a method fails with `object.function not found` (measured). Pass `evt` itself.
+`evt` ends with the function it was given to. A module variable that keeps it finds
+nothing later: every use is refused with one ERROR line, a throw inside `try`
+(4.4.6.918; before, it read freed memory and could end the engine).
+
+```js
+var g_e, g_cp;
+function on_val(evt) { g_e = evt; g_cp = new XDB_EVT(evt); }
+function later(evt) {
+	g_cp.id + " " + g_cp.valn      // "A 4": the copy stays
+	g_e.id                         // undefined, and in the log:
+}
+// ERROR | 'id' refused [ERR_EXECUTE_REFUSED] -- evt: this event has ended: it lasts as long as the function it was
+//         given to -- keep its values (evt.id, evt.val) or a copy (new XDB_EVT(evt)); 'xdb.evt' is always there
+```
+
+`new XDB_EVT(evt)` is a copy that may be kept and used on any thread: the element, the
+attribute, the values, the names of the source. It has no session, and at most the role of
+the script that made it. Without an event it is refused (up to 4.4.6.917 it made an empty
+object). `xdb.evt`, `con.evt`, `ses.evt` and `thr.evt` last as long as what they belong to
+and need no copy. `exc`, its buffers and a request end as `evt` does.
 
 ---
 

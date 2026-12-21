@@ -316,6 +316,36 @@ function needs as an argument. `sort(function (a, b) {..})` is refused with an
 error line from engine 4.4.6.912 (before, the comparator was silently ignored):
 sort by value and `reverse()` for the other order.
 
+**`this`** is a keyword from engine 4.4.6.917 (before, it was a name like any
+other and answered `undefined`): what the function was called on. In `o.f()` it is
+`o`; in a module's own function the module; in an arrow function that of the
+function around it, as long as that one runs. A function called through a variable
+(`var f = o.f; f()`) has none, and `this.x` there is an error line, not
+`undefined`. There are no classes and no `new` of your own functions.
+
+```js
+var pump = { nm: "P1", run: 0,
+    tick: function () { this.run++; return this.nm + ":" + this.run; } };
+pump.tick()                     // "P1:1"
+```
+
+**`setTimeout`, `setInterval`, `clearTimeout`, `clearInterval`** exist from engine
+4.4.6.916, with JavaScript's arguments. The callback runs from the document's
+queue with a copy of the event it was made in, and because there are no closures a
+number or a text of the function around it is a **copy** in it, an object the
+object itself. A pause or a stop of the document ends every timer, so make the ones
+you always need in `xdb_start`. Details:
+[the reference](reference/01_Language.md#settimeout-and-setinterval).
+
+```js
+evt.SetValue("@msg", "saved");
+setTimeout(() => { evt.SetValue("@msg", ""); }, 3000);
+```
+
+A period that belongs to the plant is still `evt_per` on an element
+([Timers and events](02_Timers_and_Events.md)): it is visible in the XML and can be
+changed while the project runs.
+
 ## Decimals and times
 
 A `double` cannot hold money, and a number cannot hold an offset. Two types carry
@@ -510,7 +540,8 @@ A page sees `evt`, `req` (`req.getForm("sp")` reads a form field), `res`
 modules by name — `main.tank()` above is an ordinary function in the
 document's script. Everything in this guide holds inside a page: typed
 arithmetic, `evt.GetValue` addresses, `return` to stop early. Statements need
-their `;` (there are no automatic semicolons). A page that fails answers
+their `;` (there are no automatic semicolons), but a tag may end where a body
+begins: in `<% if (x) %>text<% else %>other` the text after the tag is the body. A page that fails answers
 **500** and logs why, with the template's line number; its source is never
 sent.
 

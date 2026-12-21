@@ -291,6 +291,55 @@ addressOf(a) == addressOf(b)    // 1: one array, two names
 addressOf(a) == addressOf(c)    // 0
 ```
 
+### setTimeout and setInterval
+
+`setTimeout(fnc, ms, a..)`, `setInterval(fnc, ms, a..)` → the timer's number
+(from engine 4.4.6.916)
+
+`setTimeout` runs `fnc(a..)` once, `ms` milliseconds later (left out: 0);
+`setInterval` every `ms` milliseconds, at least 1. The longest delay is 24.8 days.
+The timer belongs to the document and its callback runs from the document's queue,
+as a queued event does; two timers made for the same element never run beside each
+other. An interval keeps the grid of its first run and does not pile up: what a slow
+run missed is skipped.
+
+In the callback:
+
+| | |
+|---|---|
+| `evt` | a copy of the event the timer was made in: element, attribute, values; no session |
+| a variable of the function around it | a number or a text: a **copy** made with the timer, kept from tick to tick; an object: the object itself |
+| `var t = setInterval(() => { .. clearInterval(t); }, 500)` | `t` is this timer's number |
+| the module's variables and functions | read when it runs |
+| `this` in an arrow function | that of the function around it |
+
+`main.tick`, a function of a module, is kept by its name: a reload reaches it.
+
+A timer ends when its document stops, pauses or hands over to its spare; the log says
+how many. `xdb_start` runs again after a pause and is the place to make them. Timers
+are not saved with the document.
+
+Refused with one line, an error a `try` can catch: a first argument that is no function
+(a text is never run as code), `ms` that is no number, a call while the module is still
+loading, a request or a session taken along (they end with their event), and too many
+timers waiting -- a quarter of the queue's limit.
+
+```js
+var g_n = 0;
+function start(evt) {
+    var t = setInterval(() => { g_n++; if (g_n == 3) clearInterval(t); }, 100);
+    setTimeout(main.done, 1000, evt, "ok");
+}
+function done(evt, txt) { evt.Log(4, txt + " " + g_n); }    // ok 3
+```
+
+### clearTimeout and clearInterval
+
+`clearTimeout(id)`, `clearInterval(id)` → `1` when that timer was still waiting, else
+`0` (from engine 4.4.6.916)
+
+Either name ends either kind. A number that is no timer's is not an error.
+
 ---
 
 ## Math
