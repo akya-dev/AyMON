@@ -188,7 +188,11 @@ expression's result; `evt` is available in it.
 `evt.valn / 2.0` with an integer 5 written is 2.5 from engine 4.4.6.912
 ([Scripting](../03_Scripting.md#eight-places-this-is-not-javascript)); before it the left
 operand decided, so an integer written gave an integer division — `E3` got 2.5 only
-because `val` is a float.
+because `val` is a float. The expression is script, so from 4.4.6.915 a division by zero
+in it is Infinity or NaN (0 before): write `d ? x / d : 0` where a divisor can be 0. An
+integer attribute refuses such a result with one `ERROR` line and keeps its **old** value:
+with 7 stored and `val_eval="evt.valn / 0"`, 12 written leaves 7. The write itself still
+answers `1`.
 
 ### ATR.inc
 
@@ -678,7 +682,9 @@ value written is the script). **Writes:** the result to the target.
 
 The expression gets the writing event as `evt` (as [ATR.eval](#atreval)): `evt.valn` is
 the value written, `evt.obj` the element. `val_elm_eval_atr="res" val_elm_eval="1+2"`
-writes 3 into `res` at every write.
+writes 3 into `res` at every write. A result that is NaN or an infinity is refused by an
+integer target (from 4.4.6.915): one `ERROR` line, the target keeps its value, the
+written attribute stores what was written.
 
 Before 4.4.2.703 **do not use it**: the `evt` it handed over was not set up; `1+2` wrote
 3 once and the next call stopped the engine (every thread went silent). Use

@@ -178,12 +178,14 @@ order and the type of a register no longer cut the answer:
 
 ```js
 var c = 1234;               // an integer
-c / 12                      // 102.83333333333333: integers stay an integer only when they divide exactly
+c / 12                      // 102.833333333333: integers stay an integer only when they divide exactly
 c / 2                       // 617
 20 + 0.22                   // 20.22
 Math.floor(c / 12)          // 102: write this when you mean to cut
 9223372036854775807 + 1     // -9223372036854775808: exact to 2^63, then it wraps
-5 / 0                       // 0, not Infinity
+5 / 0                       // Infinity; 0 / 0 and 5 % 0 are NaN (from 4.4.6.915; 0 before)
+typeof (c > 5)              // "boolean" (from 4.4.6.915; "number" before)
+0.1 + 0.2                   // 0.3: a number's text has 15 significant digits
 ```
 
 **Before 4.4.6.912 the LEFT operand's type decided** (`c / 12` was 102,
@@ -200,6 +202,20 @@ still joins. A text on the RIGHT is read the same way since 4.4.6.912 (`2 * "5"`
 7). `Number(x)` and `String(x)` work as in JavaScript, and a function called
 with more arguments than it declares drops the extra ones (it was an error).
 
+**From 4.4.6.915 a division by zero and a comparison answer as in JavaScript.**
+`x / 0` is Infinity, -Infinity or NaN and `x % 0` is NaN, for integers, floats and
+decimals; before, all of them were 0. Where a zero is wanted write
+`d ? x / d : 0`. A place where the answer changed writes one WARN line
+(`'/': gives Infinity -- before 4.4.6.915 it gave 0 (doc/88)`). A comparison and
+`!x` answer a boolean, not the number 1 or 0: `JSON.stringify({t: 1 < 2})` is
+`{"t":true}` (it was `{"t":1}`, and no log line says so) and `(1 < 2) === 1` is
+false; `(1 < 2) + 1` is still 2.
+
+Two things stay different from JavaScript. A boolean's text is `1` or `0`:
+`"" + (1 < 2)` is `"1"`, and a point, a page and a log line show `1` / `0`. A
+number's text has 15 significant digits where JavaScript writes up to 17; the value
+itself is the full double, so `0.1 + 0.2 == 0.3` is false here too.
+
 **2 — `x == ""` does not catch a missing value.** A missing JSON key, an
 element that is not there, an attribute read as a member (`elm.nope`) and an
 SQL NULL all arrive as `undefined`. One case does not: `evt.GetValue` of an
@@ -207,8 +223,10 @@ attribute that an existing element does not have answers an empty text `""`,
 so `x == null` is false there. Use `!x` for "missing or empty" — it is true
 for all of them — and `x == null` only where the value cannot be an empty text.
 
-**3 — Ordering operators with `undefined` are not JS.** `undefined < 1` is
-true. Do not rely on them; test for the missing value first.
+**3 — `undefined` in arithmetic is not NaN.** `undefined + 1` is 1 and
+`2 * undefined` is 0. Ordering is as in JavaScript from engine 4.4.6.912: every
+`<` `>` `<=` `>=` with `undefined` is false (before, `undefined < 1` was true), so
+`x < 1` and `x >= 1` can both be false. Test for the missing value first.
 
 **4 — Hex values stay hex in bit operations.** A bit operation with a
 hex-subtype value (such as `evt.stan`) on the left gives a hex result, so it
@@ -265,6 +283,14 @@ for milliseconds), and a value with a fraction in a `0x0308` attribute. Before
 engine 4.4.6.912 the unsigned value wrapped already in the script
 (`get(evt, "U32") - 5` was 4294967294) and `7 / 2` stored 3.
 
+NaN and the infinities have no integer: written into an integer attribute they are
+refused from engine 4.4.6.915, with one `ERROR` line, and the attribute keeps its
+value. A float, a decimal or an untyped attribute takes them.
+
+```
+LEVEL.val: value refused -- Infinity is no integer (a division by zero?); the attribute keeps its value
+```
+
 **8 — The library's names mean something else.** Measured:
 
 ```js
@@ -313,7 +339,8 @@ t - t2                   // milliseconds
 "2026-10-01".toDATE() + "P1M".toDUR()   // 2026-11-01
 ```
 
-A decimal rounds half away from zero, and `x/0` is 0 as with floats. Times compare by
+A decimal rounds half away from zero, and `x / 0` is Infinity or NaN as with floats
+(from 4.4.6.915; 0 before). Times compare by
 instant, whatever their offset. Text with no offset means **local** time. A value
 that is not one of these, written to an attribute declared as one, is **refused** with
 one `ERROR` line, and the attribute keeps its value.
@@ -618,7 +645,7 @@ for the `catch`.
 1. Does the `<script>` element have `xdb_fnc="[SCR.prs]"`? Without it nothing
    loads and nothing is logged.
 2. Are the functions the outside world may call in a module called `api`?
-3. Where you meant a decimal, is the LEFT operand a float (`(0.0 + c) / 12`)? A point on the right is not enough.
+3. Where you meant a whole number, is the division inside `Math.floor(..)`? `c / 12` keeps its fraction from engine 4.4.6.912; an older engine needs a float on the LEFT for one (`(0.0 + c) / 12`).
 4. Are you testing for a missing value with `!x` (or `x == null` where it cannot be `""`), not `x == ""`?
 5. Is a run state tested with `(sta & 0x0003) == 3`, not by comparing a whole `sta`?
 6. Every `SQL.exec_direct` / `prepare` matched by a `SQL.close`?

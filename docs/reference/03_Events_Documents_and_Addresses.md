@@ -188,7 +188,8 @@ the address matches several elements, **every one** is written.
 | `adr` | An address ending in `/@attribute`, a `#` command, or an `api.` call |
 | `value` | Any value. An object or array is stored as its JSON text |
 
-Returns `0` when the role may not write (`xdb_acl`; one `ALERT` line), when the
+Returns `0` when the role may not write (`xdb_acl`; one `ALERT` line), when an
+integer attribute is given NaN or an infinity (below; one `ERROR` line), when the
 document is unknown, or when the argument count is wrong. **Everything else returns
 `1` — also an address that matched nothing.** It is not an existence test.
 
@@ -201,7 +202,18 @@ evt.SetValue("id('SPEED')/@newatr", 5)        // 1, creates newatr = "5" (text)
 evt.SetValue("id('TANKS')/item/@tag", "x")    // 1, all four items get tag="x"
 evt.SetValue("id('NOTE')/@val", { "a": 1 })   // 1, NOTE = '{"a":1}'
 evt.SetValue("doc('NOPE')/id('X')/@val", 2)   // 0
+evt.SetValue("id('FLAGS')/@val", 5 / 0)       // 0, FLAGS keeps its value (from 4.4.6.915)
 ```
+
+**NaN and the infinities are refused by an integer attribute** (from 4.4.6.915, where
+`5 / 0` is Infinity; before, `5 / 0` was 0 and a NaN was stored as 0): the attribute
+keeps its value and the log has one line,
+`FLAGS.val: value refused -- Infinity is no integer (a division by zero?); the attribute keeps its value`.
+It holds for `QueValue` and `AddValue`, for `evt.obj.x = ..`, for the result of
+[`ATR.eval`](04_Attribute_and_Element_Functions.md#atreval) and
+[`ELM.eval`](04_Attribute_and_Element_Functions.md#elmeval), and for `evt.valn = ..`
+in a chain function, where `evt.valn` keeps the value being written. A float, a decimal
+and an untyped attribute take them. For a zero instead write `d ? x / d : 0`.
 
 Three traps:
 
@@ -329,8 +341,9 @@ call form such as `"main.f(evt)"` in `adr` is accepted (`1`) and never runs (mea
 drops the work with one `ERROR` line (`queued work names thread 'X', which is no <thr>
 or <con> of this document -- DROPPED`); `#PyScript` with no Python script loaded returns
 `1` with an `ALERT` line. A value write the role may not make is not queued and returns
-`0`. Queued work runs only after the function that queued it returns, when the target
-is its own thread.
+`0`; the same for NaN or an infinity into an integer attribute (from 4.4.6.915, see
+[`evt.SetValue`](#evtsetvalue)). Queued work runs only after the function that queued it
+returns, when the target is its own thread.
 
 ### evt.UpdValue
 

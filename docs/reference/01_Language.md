@@ -29,7 +29,7 @@ Every value carries a type word. It is the same code you write in an attribute's
 |---|---|---|
 | `0x0000` | undefined | a missing variable, member or argument; `undefined` |
 | `0x0101` `0x0102` `0x0104` `0x0108` | unsigned 8 / 16 / 32 / 64 bit | an unsigned attribute; **a hex literal** (`0x10` is `0x0108`) |
-| `0x0111` | boolean (one bit) | `true`, `false`, most `is...` answers |
+| `0x0111` | boolean (one bit) | `true`, `false`, a comparison, `!x`, most `is...` answers |
 | `0x0141` .. `0x0148` | unsigned, shown in hex | `sta` (`0x0142`); prints as `0x0303` |
 | `0x0201` `0x0202` `0x0204` `0x0208` | signed 8 / 16 / 32 / 64 bit | **an integer literal** (`5` is `0x0208`) |
 | `0x0304` `0x0308` | float 32 / 64 bit | **a literal with a point or an exponent** (`2.5`, `1e3`) |
@@ -51,8 +51,8 @@ How a literal gets its type:
 1e3          // 0x0308, 1000
 007          // 0x0208, 7 (no octal)
 0x10         // 0x0108 UNSIGNED 64-bit
--0x10        // 18446744073709551600: minus on an unsigned value wraps
-0 - 0x10     // -16: the left operand is signed
+-0x10        // -16, 0x0208: minus gives a signed integer (before 4.4.6.912 18446744073709551600)
+0 - 0x10     // -16
 true         // 0x0111
 "x"  'x'     // 0x0401, either quote; escapes \t \n \" \\ \uXXXX
 null         // 0x0500
@@ -65,7 +65,7 @@ null         // 0x0500
 | Value | `typeof` |
 |---|---|
 | undefined | `"undefined"` |
-| `true`, `false` | `"boolean"` |
+| `true`, `false`, a comparison, `!x` | `"boolean"` |
 | text | `"string"` |
 | integer, float, hex, decimal, time | `"number"` |
 | array, object, `null`, buffer, element | `"object"` |
@@ -102,7 +102,8 @@ Math.PI * 2    // 6.28318530717959
 2 * "5"        // 10: text on the right is read as a number
 null + 1       // 1; null + "a" is "nulla"
 true + 1       // 2
-5 / 0          // 0, 5.0 / 0 is 0 too
+5 / 0          // Infinity, -5 / 0 -Infinity (from 4.4.6.915; 0 before)
+0 / 0          // NaN, 5 % 0 too (from 4.4.6.915; 0 before)
 9223372036854775807 + 1   // -9223372036854775808: exact to 2^63, then it wraps
 -16 >>> 28     // 68719476735: shifts are 64-bit
 3 > 2.6        // 1: comparisons go by value
@@ -115,6 +116,12 @@ was 2, `3 * 0.5` was 1, `2 * Math.PI` 6, `true + 1` 0, an unsigned 32-bit `3 - 5
 (`3 > 2.6` was 0). The 912 release writes one WARN line per place where the two
 rules differ (`'/': gives 3.5 -- before 4.4.6.912 it gave 3 (doc/88)`).
 
+**Division by zero** answers as in JavaScript from 4.4.6.915, for integers, floats
+and decimals (a float each time); before, it gave 0. Each place where that shows
+writes one WARN line (`'/': gives Infinity -- before 4.4.6.915 it gave 0 (doc/88)`).
+Where a zero is wanted write `d ? x / d : 0`. NaN and the infinities do not go into an
+integer attribute ([evt.SetValue](03_Events_Documents_and_Addresses.md#evtsetvalue)).
+
 A value written into an attribute is converted to the attribute's type
 (difference 7 in [Scripting](../03_Scripting.md#eight-places-this-is-not-javascript));
 a hex value stays hex in bit operations (difference 4); `undefined` orders like
@@ -123,9 +130,13 @@ Two more:
 
 * **A `.length` is a signed 64-bit integer** (from 4.4.6.912; unsigned before).
   `"abc".length - 5` is -2, and `for (var i = s.length - 1; i >= 0; i--)` ends.
-* **A comparison answers 1 or 0 in the left operand's type.** `'a' == 'a'` is a
-  boolean, `1 == 1.0` the integer `1`. It does not matter in an `if`; it shows in
-  JSON: `JSON.stringify({t: 1 == 1})` is `{"t":1}`.
+* **A comparison and `!x` answer a boolean** (from 4.4.6.915; before, a comparison of
+  numbers answered the number `1` or `0`). `typeof (1 < 2)` is `"boolean"`,
+  `JSON.stringify({t: 1 == 1})` is `{"t":true}` (`{"t":1}` before, and no log line says
+  so), `(1 < 2) === 1` is false (true before; one WARN line). `(1 < 2) + 1` is 2 and
+  `(1 < 2) == 1` true, as before. **As text a boolean is `1` or `0`**, unlike
+  JavaScript: `"" + (1 < 2)` is `"1"`, and so a point, a page or a log line shows it;
+  the results below are written that way. `String(1 < 2)` is `"true"`.
 
 A text on either side of `-`, `*`, `/`, `%` or a bitwise operator, and `+x`,
 `-x`, `x++` on a text, read it as JavaScript does (`Number(x)`: the whole text must
@@ -136,8 +147,13 @@ untyped attribute, a JSON text or a form field is. `undefined` keeps the engine'
 rule (`undefined + 1` is `1`).
 
 Floats print with 15 significant digits and no exponent until the number is very
-large or very small: `0.1 + 0.2` prints `0.3`, `123456789.123456789` prints
-`123456789.123457`. Text joined to anything else: `"n=" + 5 + 2.5` is `"n=52.5"`,
+large or very small: `0.1 + 0.2` prints `0.3`, `1 / 3` prints `0.333333333333333`,
+`123456789.123456789` prints `123456789.123457`; JavaScript prints up to 17 digits.
+Only the text is shorter: the value is the full double, so `0.1 + 0.2 == 0.3` is false,
+as in JavaScript. A whole number up to 2^53 prints all its digits (from 4.4.6.912), and
+negative zero prints `0` (from 4.4.6.915; `-0` before), in JSON too.
+
+Text joined to anything else: `"n=" + 5 + 2.5` is `"n=52.5"`,
 `"" + null` is `"null"`, `"" + undefined` is `""`, `"" + [1]` is `"<OARRAY>"`,
 `"" + {a: 1}` is `"<OHASH>"`; use `JSON.stringify` for those.
 
@@ -197,7 +213,7 @@ parseInt("-7.9")        // -7
 parseInt("abc")         // NaN
 parseInt(-7.9)          // -7: a float is cut toward zero
 parseInt(true)          // true: an integer comes back as it was
-parseInt("" + u) - 5    // -2 for an unsigned u = 3; parseInt(u) - 5 wraps
+parseInt(u) - 5         // -2 for an unsigned u = 3 (it wrapped before 4.4.6.912)
 ```
 
 ### parseFloat
@@ -250,7 +266,7 @@ True when `v` reads as a number and is not NaN or an infinity.
 isFinite("12")          // 1
 isFinite(Math.log(0))   // 0: -Infinity
 isFinite("abc")         // 0
-isFinite(5 / 0)         // 1: 5 / 0 is 0 here
+isFinite(5 / 0)         // 0: Infinity (from 4.4.6.915; before, 5 / 0 was 0 and this 1)
 isFinite()              // 0
 ```
 
@@ -306,7 +322,7 @@ Math.abs(-5)                  // 5
 Math.abs(-2.5)                // 2.5
 Math.abs("-1.50".toDEC())     // 1.50: a decimal stays exact
 Math.abs("-3")                // 0: text is not a number to Math
-Math.abs(-0x10)               // 18446744073709551600: -0x10 was never negative
+Math.abs(-0x10)               // 16 (before 4.4.6.912 -0x10 was a huge unsigned number)
 ```
 
 ### Math.floor
@@ -337,15 +353,15 @@ Math.ceil(-2.7)     // -2
 `Math.round(v)` → integer
 
 Rounds to the nearest integer; a half goes up, toward plus infinity, as in JavaScript.
-The result is an integer, so dividing it divides as integers.
+The result is an integer; dividing it keeps the fraction from engine 4.4.6.912 (before, it
+divided as integers and the last example gave 21).
 
 ```js
 Math.round(2.5)                       // 3
 Math.round(-2.5)                      // -2
 Math.round(-2.6)                      // -3
 Math.round("2.345".toDEC())           // 2: exact, no float in between
-Math.round(21.47 * 10) / 10           // 21: integer division
-(0.0 + Math.round(21.47 * 10)) / 10   // 21.5
+Math.round(21.47 * 10) / 10           // 21.5: one digit after the point
 ```
 
 To round a stored value to a step, the attribute function `ATR.rou` is simpler
@@ -621,14 +637,14 @@ reads text first, so `Number.isNaN("abc")` is `1` (JavaScript says false).
 
 | Name | Value | Note |
 |---|---|---|
-| `Number.MAX_SAFE_INTEGER` | 9007199254740991 | a float; prints `9007199254740990` (15 digits) |
+| `Number.MAX_SAFE_INTEGER` | 9007199254740991 | a float; prints all its digits (before 4.4.6.912 `9007199254740990`) |
 | `Number.MIN_SAFE_INTEGER` | -9007199254740991 | a float |
 | `Number.EPSILON` | 2.220446049250313e-16 | prints `0.000000000000000222044604925031` |
 | `Number.MAX_VALUE` | 1.7976931348623157e308 | prints `1.79769313486232e+308` |
 | `Number.MIN_VALUE` | 5e-324 | prints `4.94065645841247e-324` |
 
-There is no `Number.NaN` or `Number.POSITIVE_INFINITY`; `Math.sqrt(-1)` and
-`Math.log(0)` make them if you need one.
+There is no `Number.NaN` or `Number.POSITIVE_INFINITY`; `Math.sqrt(-1)` makes a NaN and
+`Math.log(0)` -Infinity if you need one, from 4.4.6.915 also `0 / 0` and `1 / 0`.
 
 ---
 
@@ -1460,12 +1476,12 @@ undefined) and a number or a text gave undefined.
 
 | Value inside | Written as |
 |---|---|
-| integer, float | a number; a float with 15 significant digits |
+| integer, float | a number; a float with 15 significant digits, a whole one up to 2^53 with all of them; negative zero `0` |
 | hex value | its decimal number: `sta` = `0x0303` is `771` |
 | decimal | a number with its scale: `12.50` |
 | time, date, time of day, duration | quoted ISO text: `"2026-10-01T12:00:00.000+03:00"` |
-| boolean | `true` / `false`; a comparison result is `1` / `0` |
-| NaN, Infinity, undefined | `null` |
+| boolean | `true` / `false`; a comparison result too (from 4.4.6.915; of numbers `1` / `0` before) |
+| NaN, Infinity (`5 / 0` from 4.4.6.915), undefined | `null` |
 | text | quoted; `"` `\` and control characters escaped, other characters as they are |
 | a function | `"<OSCR>"` |
 | a buffer | `"<BUF>"` |
@@ -1759,7 +1775,7 @@ it throws with that text in `e.message`.
 "2.345".toDEC(2)         // 2.35
 "-2.345".toDEC(2)        // -2.35
 "12.50".toDEC() + 1      // 13.50
-1 + "12.50".toDEC()      // 14: the integer on the left decides
+1 + "12.50".toDEC()      // 13.50 (14 before 4.4.6.912)
 "12.50".toDEC() / 3      // 4.1666666666666666666666666667
 ```
 
