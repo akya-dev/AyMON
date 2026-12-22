@@ -253,7 +253,7 @@ def rewrite_links(text, repo_path, site_of):
         if re.match(r"^[a-z]+:", target) or target.startswith("#"):
             return m.group(0)
         html = m.group(1).startswith("<")
-        picture = m.group(1).startswith(("!", "<img"))
+        picture = m.group(1).startswith(("!", "[![", "<img"))     # [![ = a picture that is a link itself
         path, _, anchor = target.partition("#")
         anchor = "#" + anchor if anchor else ""
         rel = os.path.normpath(os.path.join(base, path)).replace("\\", "/")

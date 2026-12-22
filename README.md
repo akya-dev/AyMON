@@ -6,9 +6,10 @@ XML-shaped tree, runs scripts and timers on that tree, raises alarms, writes
 history and serves the web pages. One engine runs on a small box and on a
 server; the difference is configuration, not a different build.
 
-**Try it in your browser: [demo.aymon.ca](https://demo.aymon.ca/)** — nineteen of
+**Try it in your browser: [demo.aymon.ca](https://demo.aymon.ca/)** — twenty of
 the examples below, running live on a small shared server. Nothing to install;
-whatever you change goes back to the repository's copy every 3 hours.
+whatever you change goes back to the repository's copy every 3 hours. There is
+also a [simulated ESP32 board](https://mini.demo.aymon.ca/) you can type to.
 
 - **One command, nothing to install.** Every example here starts with
   `run.bat` or `./run.sh` — no licence, no hardware, no database. The
@@ -30,7 +31,7 @@ whatever you change goes back to the repository's copy every 3 hours.
   [what the engine is made of](#what-the-engine-is-made-of).
 - **Free to run.** The FREE edition never expires and allows production use
   within 5 documents, 8 connections, 8 devices and 4 logged-in users.
-- **On a microcontroller: [AyMONmini](https://docs.aymon.ca/mini/)** — the same runtime and script engine on an ESP32-S2 or ESP32-S3, installed from the browser.
+- **On a microcontroller: [AyMONmini](https://docs.aymon.ca/mini/)** — the same runtime and script engine on an ESP32-S2 or ESP32-S3, installed from the browser. [Try it without a board](https://mini.demo.aymon.ca/).
 
 <table>
 <tr>
