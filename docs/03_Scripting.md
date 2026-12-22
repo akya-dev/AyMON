@@ -245,9 +245,8 @@ h == "0x0303"         // true
 **5 — `switch`, `do`, classes, `async`/`await`, template strings, destructuring,
 spread and real regular expressions do not exist.** `var`/`let`/`const`,
 `if`/`for`/`while`, `for (x in obj)`, `try`/`catch`/`finally`, `throw`,
-`?:`, `??`, `?.`, arrow functions with their parentheses (`(x) => x + 1`, not
-`x => x + 1`) and object/array literals all do. A `do` or a bare `x =>` is a
-syntax error. Inside a function it is reported when that function is first
+`?:`, `??`, `?.`, arrow functions (`(x) => x + 1`; without the parentheses, `x => x + 1`, from
+engine 4.4.6.928) and object/array literals all do. A `do` is a syntax error. Inside a function it is reported when that function is first
 called, and only that function fails; at the top of the file, outside every
 function, it takes the whole module with it (every call answers
 `object.function not found`). A regex
@@ -296,25 +295,45 @@ LEVEL.val: value refused -- Infinity is no integer (a division by zero?); the at
 ```js
 [1].push(5)                     // 0: a result code, not the new length
 [10, 9, 1].sort()               // [1, 9, 10]: by value, not as text
-if (true) { let q = 5; } q      // 5: let has no block scope
+if (true) { let q = 5; } q      // 5 at the top of a file; inside a function let has its block
 ```
 
-**Scope is dynamic, and there are no closures.** A name a function does not
-declare is looked up in the function that CALLED it, then in that one's caller,
-then in the module; a function made inside another does not keep the variables
-it was made beside. Measured:
+**A function sees its module and the functions it is written in, not its caller, from
+engine 4.4.6.924.** Before, a name a function did not declare was looked up in the
+function that CALLED it, so a forgotten `var` could change the caller's variable. The
+engine writes one `ERROR` line at each place where that made a difference:
 
 ```js
-function b() { q = 5; }                    // no var: finds the caller's q
-function a() { var q = 1; b(); return q; } // 5 (JavaScript: 1)
-function mk() { var n = 7; return function () { return n; }; }
-var f = mk(); f()                          // undefined (JavaScript: 7)
+function b() { q = 5; }                    // no var: b's own q, and a line
+function a() { var q = 1; b(); return q; } // 1, as in JavaScript (5 before 924)
 ```
 
-Declare every variable a function uses with `var`, and pass what an inner
-function needs as an argument. `sort(function (a, b) {..})` is refused with an
-error line from engine 4.4.6.912 (before, the comparator was silently ignored):
-sort by value and `reverse()` for the other order.
+`let` and `const` belong to their block inside a function from the same engine on
+(before, `let` was `var`).
+
+**No closure outlives its call.** A function made inside another one uses the outer
+variables while the outer call runs, so a callback for `map` or `sort` works as you
+expect. Kept after the call has returned, it no longer has them:
+
+```js
+function mk() { var n = 7; return function () { return n; }; }
+var f = mk(); f()                          // undefined and an ERROR line (JavaScript: 7)
+```
+
+Declare every variable with `var` or `let`, and pass what a function that is kept needs
+as an argument.
+
+**A function called for each element**: `map`, `filter`, `forEach`, `reduce`, `some`,
+`every`, `find`, `findIndex` and `sort(f)` exist from engine 4.4.6.928, with
+JavaScript's rules ([the reference](reference/01_Language.md#arraymap-and-the-others-that-take-a-function)):
+
+```js
+var hot = list.filter(x => x.val > 80).map(x => x.id);
+rows.sort((a, b) => a.prio - b.prio);      // the array itself, stable
+```
+
+From 4.4.6.912 to 927 `sort(f)` was refused with an error line; before that the function
+was silently ignored.
 
 **`this`** is a keyword from engine 4.4.6.917 (before, it was a name like any
 other and answered `undefined`): what the function was called on. In `o.f()` it is

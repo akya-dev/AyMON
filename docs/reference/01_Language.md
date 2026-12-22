@@ -1200,13 +1200,41 @@ its rules.
 `Array.sort(a)` / `a.sort()` → the same array, sorted in place
 
 **Ascending by value**: numbers as numbers, text by its bytes (upper case before lower
-case), a number before a text that holds a larger number. There is no comparator
-argument.
+case), a number before a text that holds a larger number.
+
+`a.sort(f)`, from engine 4.4.6.928: `f(a, b)` answers a number, above 0 puts `b` first.
+The order of equal elements stays, `undefined` goes to the end, and the array changes
+only when everything is sorted. Before 928 a function was refused (912 to 927) or ignored.
 
 ```js
 [10, 9, 1].sort()          // [1,9,10]: JavaScript would give [1,10,9]
 ["b", "a", "C"].sort()     // ["C","a","b"]
 [2, "10", 1].sort()        // [1,2,"10"]
+[3, 1, 2].sort((a, b) => b - a)   // [3,2,1]
+```
+
+### Array.map and the others that take a function
+
+From engine 4.4.6.928, only as a call on the array (`a.map(f)`, not `Array.map(a, f)`):
+
+| call | gives |
+|---|---|
+| `a.map(f)` | a new array of the answers |
+| `a.filter(f)` | a new array of the elements `f` answers true for |
+| `a.forEach(f)` | `undefined` |
+| `a.reduce(f [, start])` | the last answer of `f(soFar, value, index, array)`; an empty array without `start` is refused |
+| `a.some(f)` / `a.every(f)` | whether `f` is true for one / for all |
+| `a.find(f)` / `a.findIndex(f)` | the first element `f` is true for, or `undefined` / its index, or `-1` |
+
+`f` gets `(value, index, array)`. A native function gets the value only, so
+`["10", "10"].map(parseInt)` is `[10,10]`. When `f` throws or ends with an error, the call
+ends too: inside `try` the thrown value arrives there, outside it the line is written once
+and the call answers `undefined`. A second argument (JavaScript's `this` for `f`) is refused.
+
+```js
+[1, 2, 3].map(x => x * 2)                   // [2,4,6]
+[1, 2, 3].reduce((s, x) => s + x, 0)        // 6
+[5, 8, 13].find(x => x > 6)                 // 8
 ```
 
 ### Array.concat
