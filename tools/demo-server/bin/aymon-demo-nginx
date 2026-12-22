@@ -5,7 +5,7 @@
 #   /etc/nginx/conf.d/aymon-demo.conf          zones, maps (http level)
 #   /etc/nginx/snippets/aymon-demo-*.conf      what every site shares
 #   /etc/nginx/sites-available/aymon-demo      the servers (and its sites-enabled link)
-#   /var/www/aymon-demo/index.html             the landing page
+#   /var/www/aymon-demo/                       the landing page (bin/aymon-demo-landing)
 #   http  = port 80 only (redirects + the ACME challenge), before a certificate exists
 #   full  = everything
 # Tests the result with nginx -t and reloads nginx. Do not edit the files it writes.
@@ -44,6 +44,10 @@ cat <<EOF
 # every visitor, so the limits that tell visitors apart are these.
 limit_req_zone  \$binary_remote_addr zone=aymon_req:10m   rate=10r/s;
 limit_req_zone  \$binary_remote_addr zone=aymon_login:10m rate=6r/m;
+# pictures: one page of the gauge example fetches 10 a second (its large camera). On their
+# own, so that two such pages do not use up the address's pages and scripts; refusals here
+# are not counted by fail2ban (its jail names the two zones above)
+limit_req_zone  \$binary_remote_addr zone=aymon_blob:10m  rate=30r/s;
 limit_conn_zone \$binary_remote_addr zone=aymon_conn:10m;
 # live connections of one address to one example (a page opens one)
 limit_conn_zone \$binary_remote_addr\$host zone=aymon_ws:10m;
@@ -56,6 +60,9 @@ server_tokens off;
 client_header_timeout 10s;
 large_client_header_buffers 4 8k;
 reset_timedout_connection on;
+
+# Visits, for the landing page's counter (bin/aymon-demo-visits): a log of its own
+log_format aymon_visit '\$time_iso8601\t\$status\t\$host\t\$remote_addr\t\$http_user_agent';
 
 # WebSocket: pass an upgrade on, close every other request's upstream connection (one
 # request per connection to the engine: a door that hands connections over, PRJEDU_sites,
@@ -107,6 +114,20 @@ add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), usb=(),
 # 'unsafe-inline': the board examples' pages carry inline script and handlers
 add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' wss://\$host$port_sfx; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
 EOF
+
+# ---- the visit counter --------------------------------------------------------------------
+# A page's browser asks for /_visit once (the script line below, put before </body>); robots
+# that only read HTML do not. try_files, not return: return would run before limit_req.
+cat >"$NGX/snippets/aymon-demo-visit.conf" <<EOF
+# AyMON public demo -- the visit counter's address. Written by aymon-demo-nginx.
+location = /_visit {
+    limit_req zone=aymon_req burst=10 nodelay;
+    access_log /var/log/nginx/aymon-visits.log aymon_visit;
+    root $WWW/aymon-demo;
+    try_files /_none =204;
+}
+EOF
+VISIT_JS='<script>navigator.webdriver||fetch("/_visit",{cache:"no-store"}).catch(function(){})</script>'
 
 # ---- shared by every location that goes to an engine --------------------------------------
 cat >"$NGX/snippets/aymon-demo-proxy.conf" <<EOF
@@ -175,6 +196,9 @@ server {
     server_name $DEMO_DOMAIN;
     include snippets/aymon-demo-server.conf;
     root $WWW/aymon-demo;
+    include snippets/aymon-demo-visit.conf;
+    # the cards' pictures: a page asks for all of them at once, so no request limit here
+    location ^~ /shots/ { expires 1d; }
     location / {
         limit_req zone=aymon_req burst=20 nodelay;
         try_files \$uri \$uri/ =404;
@@ -191,9 +215,11 @@ server {
     listen [::]:$HTTPS_PORT ssl http2;
     server_name $h;
     include snippets/aymon-demo-server.conf;
+    include snippets/aymon-demo-visit.conf;
     location / {
         limit_req zone=aymon_req burst=40 nodelay;
         include snippets/aymon-demo-proxy.conf;
+        sub_filter '</body>' '$VISIT_JS</body>';
         proxy_pass http://127.0.0.1:$port;
     }
     # the page's live values: MQTT in a WebSocket, open as long as the page is
@@ -208,7 +234,7 @@ server {
     }
     # camera frames and MJPEG streams: passed on as they come
     location ^~ /blob/ {
-        limit_req zone=aymon_req burst=40 nodelay;
+        limit_req zone=aymon_blob burst=60 nodelay;
         include snippets/aymon-demo-proxy.conf;
         proxy_buffering off;
         proxy_read_timeout 300s;
@@ -233,7 +259,6 @@ rm -f "$NGX/sites-enabled/default"
 # ---- the landing page ---------------------------------------------------------------------
 # The server, read from the machine at every run, so that a visitor knows what the speed of
 # this box says: a small shared machine, each example held to its unit's limits.
-html() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' <<<"$1"; }
 srv_os=$( . /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-$(uname -s)}" )
 srv_cpu=$(nproc 2>/dev/null || echo "?")
 srv_model=$(awk -F': *' '/^model name/ {print $2; exit}' /proc/cpuinfo 2>/dev/null | sed -e 's/ *([^)]*)//g' || true)
@@ -244,71 +269,26 @@ srv_eng=$( { grep -aoE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]{3,}' "$eng_lib" 2>/dev/nul
 srv_unit="$KIT/systemd/$UNIT@.service"
 srv_memmax=$(awk -F= '/^MemoryMax=/ {print $2}' "$srv_unit" 2>/dev/null | sed -e 's/M$/ MB/' -e 's/G$/ GB/' || true)
 srv_cpuq=$(awk -F= '/^CPUQuota=/ {print $2}' "$srv_unit" 2>/dev/null || true)
-srv_n=$(examples | wc -l)
-srv_day=$(date -u +%Y-%m-%d)
-{
-cat <<'EOF'
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AyMON examples</title>
-<style>
-:root { color-scheme: light dark; --fg: #1d2330; --bg: #f7f8fa; --mut: #5b6475; --card: #fff; --line: #dde1e8; --acc: #1f6feb; }
-@media (prefers-color-scheme: dark) { :root { --fg: #e6e9ef; --bg: #12151b; --mut: #9aa3b2; --card: #1a1f27; --line: #2a313c; --acc: #6ea8fe; } }
-body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
-main { max-width: 860px; margin: 0 auto; padding: 32px 16px 48px; }
-h1 { font-size: 1.6rem; margin: 0 0 4px; } p { color: var(--mut); margin: 0 0 20px; }
-ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
-li { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
-a { color: var(--acc); text-decoration: none; font-weight: 600; } a:hover { text-decoration: underline; }
-small { display: block; color: var(--mut); font-size: .85rem; overflow-wrap: anywhere; }
-h2 { font-size: 1.15rem; margin: 32px 0 6px; }
-table { border-collapse: collapse; width: 100%; font-size: .95rem; margin-bottom: 8px; }
-th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-th { color: var(--mut); font-weight: 500; width: 32%; }
-</style>
-</head>
-<body>
-<main>
-<h1>AyMON examples</h1>
-<p>Each example is a project of the <a href="https://github.com/akya-dev/AyMON">AyMON example repository</a>,
-running on its own engine. Values you change are yours to play with: every example goes back to the
-repository's copy every few hours.</p>
-<ul>
-EOF
 while read -r label path port prj roots; do
-    for h in $(hostnames_of "$label" "$roots"); do
-        echo "<li><a href=\"https://$h$port_sfx/\">${h%%.*}</a><small>$prj &middot; ${path#examples/}</small></li>"
-    done
-done < <(examples)
-echo "</ul>"
-echo "<h2>This server</h2>"
-echo "<p>A small machine shared by every visitor, for trying the examples. It is not a benchmark:"
-echo "how fast a page answers here says little about the engine. Measured figures are in"
-echo "<a href=\"https://github.com/akya-dev/AyMON/blob/main/docs/08_In_the_Field.md\">In the field</a>.</p>"
-echo "<table>"
-[ -n "$DEMO_HOST_NOTE" ] && echo "<tr><th>Host</th><td>$(html "$DEMO_HOST_NOTE")</td></tr>"
-echo "<tr><th>Processor</th><td>$srv_cpu virtual cores${srv_model:+ ($(html "$srv_model"))}</td></tr>"
-[ -n "$srv_mem" ] && echo "<tr><th>Memory</th><td>about $srv_mem GB, shared by $srv_n examples</td></tr>"
-echo "<tr><th>System</th><td>$(html "$srv_os")</td></tr>"
-[ -n "$srv_eng" ] && echo "<tr><th>Engine</th><td>AyMON $srv_eng, one engine process per example</td></tr>"
-if [ -n "$srv_memmax$srv_cpuq" ]; then
-    echo "<tr><th>Each example</th><td>at most ${srv_memmax:-?} of memory and ${srv_cpuq:-?} of one core</td></tr>"
-fi
-echo "<tr><th>Reset</th><td>every $RESET_HOURS hours, to the repository's copy</td></tr>"
-echo "<tr><th>Page written</th><td>$srv_day (UTC)</td></tr>"
-echo "</table>"
-cat <<'EOF'
-</main>
-</body>
-</html>
-EOF
-} >"$WWW/aymon-demo/index.html"
+    for h in $(hostnames_of "$label" "$roots"); do printf '%s\t%s\t%s\n' "$h" "$label" "$path"; done
+done < <(examples) |
+    PORT_SFX=$port_sfx VISIT_JS=$VISIT_JS RESET_HOURS=$RESET_HOURS SRV_ENGINE=$srv_eng SRV_OS=$srv_os \
+    SRV_HOST=$DEMO_HOST_NOTE SRV_MACHINE="$srv_cpu virtual cores${srv_model:+ ($srv_model)}${srv_mem:+, about $srv_mem GB of memory}" \
+    SRV_LIMITS="at most ${srv_memmax:-?} of memory and ${srv_cpuq:-?} of one core" \
+    python3 "$KIT/bin/aymon-demo-landing" "$WWW/aymon-demo"
 
 if [ -z "${NGX_ROOT:-}" ]; then
+    # the counter: its log (addresses in it: not for everybody), and its unit with the public
+    # names of this run
+    [ -e /var/log/nginx/aymon-visits.log ] || install -o www-data -g adm -m 0640 /dev/null /var/log/nginx/aymon-visits.log
+    sed "s/@HOSTS@/${names[*]}/" "$KIT/systemd/aymon-demo-visits.service.in" >/etc/systemd/system/aymon-demo-visits.service
+    install -m 0644 "$KIT/systemd/aymon-demo-visits.timer" /etc/systemd/system/
+    systemctl daemon-reload
     nginx -t
     systemctl reload nginx 2>/dev/null || systemctl restart nginx
+    if [ "$mode" = full ]; then
+        systemctl start aymon-demo-visits.service || note "WARNING: the visit counter failed -- journalctl -u aymon-demo-visits"
+        systemctl enable --now aymon-demo-visits.timer >/dev/null 2>&1
+    fi
     note "nginx: $mode configuration for ${#names[@]} names loaded"
 fi

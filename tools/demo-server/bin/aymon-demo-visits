@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""aymon-demo-visits <host> [<host> ...]     (aymon-demo-visits.timer, every 5 minutes)
+
+Counts the visits of the published pages for the landing page. nginx adds a line of script to
+every page it passes on; a browser that runs it asks for /_visit, and nginx writes that to a log
+of its own (aymon-visits.log: time, status, name, address, browser). A robot that only reads
+HTML never gets there; one that says it is a robot is left out here.
+
+One visit = one address, one name, one day. Kept: the counts per day and name, no address
+(the addresses go with nginx's own logs, 14 days). Each run counts the days still in the
+newest two log files again, so a run missed or made twice changes nothing.
+"""
+import collections, datetime, json, os, re, sys
+
+LOG = os.environ.get('VISITS_LOG', '/var/log/nginx/aymon-visits.log')
+STATE = os.environ.get('VISITS_STATE', '/var/lib/aymon-demo-visits/days.json')
+OUT = os.environ.get('VISITS_OUT', '/var/www/aymon-demo/visits.json')
+hosts = [h.lower() for h in sys.argv[1:]]
+if not hosts:
+    sys.exit(__doc__)
+ROBOT = re.compile(r'bot\b|bot/|crawl|spider|scan|headless|preview|monitor|curl|wget|python|'
+                   r'go-http|java/|libwww|phantom|puppeteer|playwright|selenium|lighthouse|https?://', re.I)
+LINE = re.compile(r'(\d{4}-\d\d-\d\d)T[^\t]*\t204\t([^\t]+)\t([0-9a-fA-F.:]+)\t(.*)$')
+
+def write(path, data):
+    with open(path + '.tmp', 'w', encoding='utf-8') as f:
+        json.dump(data, f, separators=(',', ':'), sort_keys=True)
+    os.chmod(path + '.tmp', 0o644)
+    os.replace(path + '.tmp', path)
+
+seen = collections.defaultdict(set)                 # (day, host) -> addresses
+for p in (LOG + '.1', LOG):
+    try:
+        f = open(p, encoding='utf-8', errors='replace')
+    except FileNotFoundError:
+        continue
+    with f:
+        for line in f:
+            m = LINE.match(line.rstrip('\n'))
+            if m and m[2].lower() in hosts and len(m[4]) > 20 and not ROBOT.search(m[4]):
+                seen[m[1], m[2].lower()].add(m[3])
+
+try:
+    with open(STATE, encoding='utf-8') as f:
+        days = json.load(f)
+except FileNotFoundError:
+    days = {}
+for (day, host), who in seen.items():
+    d = days.setdefault(day, {})
+    d[host] = max(d.get(host, 0), len(who))         # a log already rotated away never lowers a day
+write(STATE, days)
+
+today = datetime.date.today().isoformat()
+write(OUT, {'since': min(days, default=today), 'today': sum(days.get(today, {}).get(h, 0) for h in hosts),
+            'total': sum(d.get(h, 0) for d in days.values() for h in hosts),
+            'hosts': {h: sum(d.get(h, 0) for d in days.values()) for h in hosts}})

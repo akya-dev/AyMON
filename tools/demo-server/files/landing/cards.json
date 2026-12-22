@@ -1,0 +1,33 @@
+{
+  "groups": [
+    { "id": "vision", "name": "Cameras", "cards": ["vision", "gauge"] },
+    { "id": "labs", "name": "Labs and machines", "cards": ["robotarm", "oee", "pid", "adsb"] },
+    { "id": "protocols", "name": "Protocols, both ends", "cards": ["modbus", "mqtt", "snmp"] },
+    { "id": "data", "name": "Data and history", "cards": ["records", "durable", "sqlite", "mirror", "sqlxdb", "xdbsql"] },
+    { "id": "board", "name": "Boards, no parts needed", "cards": ["fan", "lock", "reverse"] },
+    { "id": "web", "name": "Pages and hosting", "cards": ["pages", "acme", "beta"] }
+  ],
+  "cards": {
+    "vision":   ["Bottle inspection", "A camera checks caps and fill levels on a filling line and rejects the bad bottles. Change how often it looks and see what slips through."],
+    "gauge":    ["Gauge reader", "Python reads the needle of an old dial gauge from a camera picture. Add glare or a shadow and watch how sure it stays."],
+    "robotarm": ["Robot arm cell", "A six-axis arm picks parts and puts them down, with the cell controller around it. Release the brakes, load a program, play."],
+    "oee":      ["Line OEE", "A production line breaks down, jams and changes over. See where each shift's time went and what that does to OEE."],
+    "pid":      ["PID lab", "A heater block and its controller. Run a step test, find a tuning, and watch the trend answer."],
+    "adsb":     ["Aircraft overhead", "Aircraft on a radar view from an ADS-B feed. Each one is an element the engine creates and deletes as it comes and goes."],
+    "modbus":   ["Tank over Modbus TCP", "Raw registers on the wire on one side, scaled values with alarms on the other."],
+    "mqtt":     ["Field over MQTT", "The broker and the monitoring side in one engine. Send a set point and time its round trip."],
+    "snmp":     ["Tank over SNMP", "An agent and its manager: OIDs, SNMP types and what the numbers mean once scaled."],
+    "records":  ["The engine keeps the history", "Stop the database writer and start it again: the journal holds the rows and nothing is missing."],
+    "durable":  ["Values that survive a crash", "A mixer makes a batch every second. What comes back after a kill, what does not, and no database anywhere."],
+    "sqlite":   ["History in SQLite", "A reading written every second, a summary every ten. Try an SQL injection in the search box; it only finds rows."],
+    "mirror":   ["A list that is a table", "Work orders as the engine holds them, beside the table as the database holds it. Change either one."],
+    "sqlxdb":   ["Names from the tree in a query", "The table holds identifiers; names and units come from the engine. Rename a point and old rows follow."],
+    "xdbsql":   ["SQL on the live tree", "Ask the running engine in SQL: live points, their limits and the stored history in one statement."],
+    "fan":      ["A fan that follows the temperature", "Warm the room, turn the knob, press the button. The sensor, display and motor driver are simulated chips."],
+    "lock":     ["Door lock with keypad and card", "Type a code or hold up a card and the bolt moves. Three wrong codes block it for 30 seconds."],
+    "reverse":  ["Parking sensor", "Move the obstacle nearer: the buzzer speeds up and the LED matrix fills."],
+    "pages":    ["Tank farm, pages by the engine", "HTML written by the engine itself. The values are in the page source, with no script and no data call."],
+    "acme":     ["Site ACME", "One of two complete projects in one engine process, with its own files, page, log and clock."],
+    "beta":     ["Site BETA", "The other one. Open it beside ACME and move a slider: the neighbour's tank does not move."]
+  }
+}

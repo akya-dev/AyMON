@@ -38,6 +38,7 @@ the certificate, and resets and restarts every example.
 | Step | What it does |
 |---|---|
 | `10-packages` | nginx, certbot, nftables, fail2ban, unattended-upgrades, git — from the distribution only |
+| `15-python` | Python 3.11 + numpy, only when a published example needs it (`gauge`) |
 | `20-host` | SSH by key only, the firewall, fail2ban, nightly security updates (`SKIP_HOST_HARDENING=1`: none of these) |
 | `30-engine` | clones the repository to `/opt/aymon-demo/repo`, the engine of this CPU (`bin/linux-x64` / `bin/linux-arm64`), the EDU licence, one sandboxed unit per example, the reset and check timers |
 | `35-aysvc` | only with `AYSVC_BIN` in `demo.env`: the update agent, below |
@@ -66,7 +67,7 @@ the certificate, and resets and restarts every example.
 | Layer | What it stops |
 |---|---|
 | nftables (`/etc/nftables.conf`) | everything inbound but 22/80/443; the `aymon` account reaching anything but `lo` (a second fence beside the unit's) |
-| nginx | unknown names (no certificate, no answer); bodies over 64 KB (413); half a header after 10 s; 10 requests/s per address (burst 40) and 6 logins/min (429); 24 connections per address, 4 live WebSockets per address per example; `ws://` refused by the browser (see below); headers: HSTS, CSP, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`; `server_tokens off` |
+| nginx | unknown names (no certificate, no answer); bodies over 64 KB (413); half a header after 10 s; 10 requests/s per address (burst 40), 30 pictures/s (`/blob/`) and 6 logins/min (429); 24 connections per address, 4 live WebSockets per address per example; `ws://` refused by the browser (see below); headers: HSTS, CSP, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`; `server_tokens off` |
 | fail2ban | SSH guessing (journal); an address that keeps hitting the limits; scanners asking for `wp-login` and the like; repeat offenders for a week (`recidive`). Bans go into nftables |
 | the unit (`aymon-demo@.service`) | writes outside the example's own copy; any network but localhost; root, capabilities, SUID, namespaces; more than 384 MB / 256 tasks / half a CPU |
 | the engine | `xdb_acl` in most examples: a visitor (Guest, role 0) reads, and writes only the controls the page offers |
@@ -82,7 +83,7 @@ nginx's (`Security_Hardening.md` §2.6 says the same).
 `examples.conf` lists what is published; comment a line out and run `install.sh` to take an
 example away. Each example keeps the port it has in the repository.
 
-**A — published:** `vision`, `sqlite`, `mirror`, `sqlxdb`, `xdbsql`, `pages`, `fan`, `lock`,
+**A — published:** `vision`, `gauge` (Python 3.11 + numpy, below), `sqlite`, `mirror`, `sqlxdb`, `xdbsql`, `pages`, `fan`, `lock`,
 `reverse`, `durable`, and the two sites of `PRJEDU_sites` (`acme`, `beta`). Every document a
 visitor can reach keeps a Guest off its configuration, or the page has no generic write channel
 (`.ayp` pages with fixed actions).
@@ -105,10 +106,18 @@ simulator's server connection so the monitor's own writes still pass); then they
 | `PRJEDU_plc` | its HMI opens a second page connection on port 8094, whose document is open |
 | `PRJEDU_telnet`, `PRJEDU_mcp`, `PRJEDU_robot_mcp` | a shell and MCP are never public (`Security_Hardening.md` §3) |
 | `PRJEDU_net` | B, and its open documents are an FTP and a mail server that write files |
-| `PRJEDU_gauge`, `PRJEDU_pycall` | need Python 3.11 (+ numpy): Debian 12 only, not set up here |
+| `PRJEDU_pycall` | needs Python 3.11 (`15-python` would bring it); not looked at for a public server yet |
 | `PRJEDU_opcua`, `PRJEDU_odbc` | need their OPC UA machine (Python) / an ODBC database |
 | `PRJPER_tello`, `PRJPER_phone` | no video decoding on Linux / meant for phones on a LAN |
 | the cluster examples, `PRJEDU_101` | several engines and replication ports / no page |
+
+**`gauge` runs Python inside the engine.** The engine has a module for Python 3.11, the runtime
+is the machine's: `15-python` installs it, only while `examples.conf` publishes an example that
+needs it. Debian 12 has 3.11 and numpy in its own archive. Ubuntu has no 3.11: there the step adds
+the **deadsnakes PPA**, pinned to the `python3.11` packages (`/etc/apt/preferences.d/aymon-demo-deadsnakes`),
+and puts numpy from PyPI into `/usr/local/lib/python3.11/dist-packages`; the system's `python3`
+stays as it is. Automatic security updates cover neither: run `15-python.sh` again now and then.
+A visitor writes four numbers (NOISE, METHOD, PATH, SIZE), never code.
 
 **Two things the kit changes in the running copies** (never in the repository; every reset
 applies them again — `bin/aymon-demo-overlay`):
@@ -125,6 +134,19 @@ live connection as `ws://<host>/mqtt` (so do `PRJEDU_oee` and `PRJEDU_opcua`); a
 refuses `ws://` from an `https://` page. nginx replaces `ws://` with `wss://` in the pages and
 scripts it passes on (`sub_filter`). Once the examples choose `wss://` under `https:` themselves
 (as `vision`, `pid`, `robotarm`, `adsb` already do) this can go.
+
+## The landing page and its visit counter
+
+`bin/aymon-demo-landing` writes the page at `https://$DEMO_DOMAIN/`: a card per published name, with
+its text and group from `files/landing/cards.json` and its picture from `files/landing/shots/`.
+
+It also shows how often each page was opened. nginx puts one line of script before `</body>` of
+every page; a browser that runs it asks for `/_visit`, which nginx answers itself (204) and writes to
+`/var/log/nginx/aymon-visits.log`. `bin/aymon-demo-visits` (a timer, every 5 minutes) turns that into
+`visits.json`: one visit = one address, one page, one day; robots that run no script or say what
+they are do not count. A robot that behaves like a browser does, so read the number as an upper
+bound. No cookie, and no address is kept beyond nginx's own 14 days of logs; the counts per day are
+in `/var/lib/aymon-demo-visits/days.json`.
 
 ## The host page of PRJEDU_sites
 

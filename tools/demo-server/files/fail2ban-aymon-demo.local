@@ -16,8 +16,13 @@ mode     = aggressive
 
 # nginx's limit_req refused requests of one address again and again (error.log lines
 # "limiting requests, excess ... client: <address>"): one page never gets there.
+# backend: the distribution's default is systemd, which reads the journal and ignores
+# logpath, and nginx writes to files only -- without this line the jail never counts.
+# The zones: refused pictures (aymon_blob) are no offence, a page skips them.
 [nginx-limit-req]
 enabled  = true
+backend  = auto
+filter   = nginx-limit-req[ngx_limit_req_zones="aymon_req|aymon_login"]
 port     = http,https
 logpath  = /var/log/nginx/error.log
 findtime = 1m
@@ -27,6 +32,7 @@ bantime  = 15m
 # scanners asking for phpMyAdmin, wp-login and the like (404s in the access log)
 [nginx-botsearch]
 enabled  = true
+backend  = auto
 port     = http,https
 logpath  = /var/log/nginx/access.log
 maxretry = 3

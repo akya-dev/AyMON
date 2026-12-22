@@ -1,0 +1,14 @@
+[Unit]
+Description=AyMON public demo: count the visits for the landing page
+
+[Service]
+Type=oneshot
+ExecStart=/opt/aymon-demo/kit/bin/aymon-demo-visits @HOSTS@
+StateDirectory=aymon-demo-visits
+ReadWritePaths=/var/www/aymon-demo
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+MemoryMax=256M

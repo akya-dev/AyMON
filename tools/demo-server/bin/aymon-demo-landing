@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""aymon-demo-landing <out dir> < lines "host TAB label TAB path"
+
+Writes the landing page (index.html) and its pictures. Texts and groups: files/landing/cards.json;
+pictures: files/landing/shots/<name>.jpg (<name> = the first part of the host name). A published
+example that cards.json does not know still gets a card, under "More". The facts about the
+server come in the environment (SRV_*), read by aymon-demo-nginx.
+"""
+import html, json, os, shutil, sys
+
+out = sys.argv[1]
+src = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'files', 'landing')
+with open(os.path.join(src, 'cards.json'), encoding='utf-8') as f:
+    cfg = json.load(f)
+E, esc = os.environ.get, html.escape
+sfx, visit_js = E('PORT_SFX', ''), E('VISIT_JS', '')
+pub = {}                                            # name -> (host, path)
+for line in sys.stdin:
+    host, label, path = line.rstrip('\n').split('\t')
+    pub[host.split('.')[0]] = (host, path)
+
+shots = os.path.join(out, 'shots')
+shutil.rmtree(shots, ignore_errors=True)
+shutil.copytree(os.path.join(src, 'shots'), shots)
+os.chmod(shots, 0o755)
+for n in os.listdir(shots):
+    os.chmod(os.path.join(shots, n), 0o644)
+
+GIT = 'https://github.com/akya-dev/AyMON'
+def card(n):
+    host, path = pub[n]
+    title, text = cfg['cards'].get(n, [n, ''])
+    pic = f'<img src="shots/{esc(n)}.jpg" width="640" height="400" loading="lazy" alt="">' \
+        if os.path.exists(os.path.join(shots, n + '.jpg')) else ''
+    return (f'<li><a class="open" href="https://{esc(host)}{esc(sfx)}/">{pic}<h3>{esc(title)}</h3></a>'
+            f'<p>{esc(text)}</p><div class="foot"><a href="{GIT}/tree/main/{esc(path)}">Source</a>'
+            f'<span class="n" data-host="{esc(host)}"></span></div></li>')
+
+groups, left = [], list(pub)
+for g in cfg['groups']:
+    names = [n for n in g['cards'] if n in pub]
+    left = [n for n in left if n not in names]
+    if names:
+        groups.append((g['id'], g['name'], names))
+if left:
+    groups.append(('more', 'More', left))
+nav = ''.join(f'<a href="#{i}">{esc(t)}</a>' for i, t, _ in groups)
+body = ''.join(f'<section id="{i}"><h2>{esc(t)}</h2><ul class="c{min(len(ns), 4)}">{"".join(map(card, ns))}</ul></section>'
+               for i, t, ns in groups)
+facts = [('Engine', E('SRV_ENGINE') and f'AyMON {E("SRV_ENGINE")}, one process per example'),
+         ('Each example', E('SRV_LIMITS')), ('Machine', E('SRV_MACHINE')), ('Host', E('SRV_HOST')), ('System', E('SRV_OS'))]
+facts = ''.join(f'<div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>' for k, v in facts if v)
+hero = ''
+if 'vision' in pub and os.path.exists(os.path.join(shots, '_hero.jpg')):
+    hero = (f'<a class="pic" href="https://{esc(pub["vision"][0])}{esc(sfx)}/"><img src="shots/_hero.jpg" width="640" height="360" '
+            'alt="Bottles on a filling line, seen by the camera of the bottle inspection example"></a>')
+
+page = f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AyMON live examples</title>
+<meta name="description" content="{len(pub)} live examples of the AyMON industrial monitoring and automation engine: cameras, Modbus, MQTT, SNMP, databases, a robot arm. Open one and change its values.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231e40af'/%3E%3Cpath d='M2 9h3l2-5 3 8 1.500-3H14' fill='none' stroke='white' stroke-width='1.600'/%3E%3C/svg%3E">
+<style>
+:root {{ color-scheme: light dark; --bg: #fff; --ink: #16192b; --mut: #555b70; --line: #d9dce8; --blue: #1e40af; --link: #1e40af; --band: #eef1fb; }}
+@media (prefers-color-scheme: dark) {{ :root {{ --bg: #10131f; --ink: #eceef6; --mut: #a7adc2; --line: #2b3046; --blue: #1b368f; --link: #9db4ff; --band: #181c2c; }} img {{ filter: brightness(.88); }} }}
+* {{ box-sizing: border-box; min-width: 0; }}
+html {{ scroll-behavior: smooth; }}
+body {{ margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Open Sans", "Segoe UI", system-ui, Arial, sans-serif; overflow-x: hidden; }}
+.w {{ max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px); }}
+a {{ color: var(--link); }}
+a:focus-visible {{ outline: 3px solid #e2231a; outline-offset: 3px; }}
+header {{ background: var(--blue); color: #fff; }}
+header .w {{ display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: end; padding-top: 48px; }}
+header a {{ color: #fff; }}
+h1 {{ font-size: clamp(2.1rem, 4.600vw, 3.250rem); line-height: 1.05; margin: 0 0 16px; font-weight: 800; }}
+header p {{ font-size: 1.1rem; margin: 0 0 24px; max-width: 34em; }}
+.go {{ display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin-bottom: 40px; }}
+.go .b {{ background: #e2231a; font-weight: 700; text-decoration: none; padding: 11px 20px; border-radius: 4px; }}
+.go .b:hover {{ background: #c71a12; }}
+#visits {{ margin: 0 0 40px; font-size: .95rem; }}
+#visits b {{ font-size: 1.7rem; line-height: 1.1; margin-right: 4px; }}
+.pic {{ display: block; align-self: end; line-height: 0; }}
+.pic img {{ width: 100%; height: auto; border-radius: 8px 8px 0 0; box-shadow: 0 0 0 1px #0002, 0 -8px 40px #0004; }}
+nav {{ background: var(--band); border-bottom: 1px solid var(--line); }}
+nav .w {{ display: flex; flex-wrap: wrap; gap: 0 24px; }}
+nav a {{ padding: 12px 0; text-decoration: none; font-weight: 600; font-size: .95rem; }}
+nav a:hover, .foot a:hover {{ text-decoration: underline; }}
+section {{ padding-top: 40px; }}
+h2 {{ font-size: 1.5rem; line-height: 1.2; margin: 0 0 16px; }}
+ul {{ list-style: none; margin: 0; padding: 0; display: grid; gap: 32px 24px; grid-template-columns: repeat(3, minmax(0, 1fr)); }}
+ul.c2 {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} ul.c4 {{ grid-template-columns: repeat(4, minmax(0, 1fr)); }}
+#data ul {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }}
+li {{ display: flex; flex-direction: column; }}
+.open {{ color: var(--ink); text-decoration: none; }}
+.open img {{ display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; border: 1px solid var(--line); border-radius: 6px; }}
+.open:hover img {{ border-color: var(--link); box-shadow: 0 0 0 2px var(--link); }}
+h3 {{ font-size: 1.1rem; line-height: 1.3; margin: 12px 0 4px; }} .open:hover h3 {{ color: var(--link); }}
+li p {{ margin: 0 0 8px; color: var(--mut); font-size: .95rem; }}
+.foot {{ margin-top: auto; display: flex; justify-content: space-between; gap: 12px; font-size: .875rem; color: var(--mut); }} .foot a {{ text-decoration: none; }}
+.srv {{ background: var(--band); margin-top: 56px; padding: 40px 0; border-top: 1px solid var(--line); }}
+.srv p {{ margin: 0 0 24px; max-width: 46em; }}
+dl {{ margin: 0 0 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px 24px; }}
+dt {{ font-size: .875rem; color: var(--mut); }} dd {{ margin: 0; font-weight: 600; }}
+.srv .small {{ font-size: .875rem; color: var(--mut); margin: 0; max-width: 62em; }}
+@media (max-width: 1000px) {{ ul, ul.c4, #data ul {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
+@media (max-width: 760px) {{ header .w {{ grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 32px; }} .go {{ margin-bottom: 24px; }} #visits {{ margin-bottom: 28px; }} }}
+@media (max-width: 560px) {{ ul, ul.c2, ul.c4, #data ul {{ grid-template-columns: minmax(0, 1fr); }} }}
+@media (prefers-reduced-motion: reduce) {{ html {{ scroll-behavior: auto; }} }}
+</style>
+</head>
+<body>
+<header><div class="w">
+<div>
+<h1>AyMON, running live</h1>
+<p>{len(pub)} pages, each served by a running AyMON engine. Open one and change its values: every example goes back to its original state every {esc(E("RESET_HOURS", "3"))} hours.</p>
+<div class="go"><a class="b" href="https://www.aymon.ca/">What is AyMON?</a><a href="{GIT}">Get the examples on GitHub</a></div>
+<p id="visits" hidden></p>
+</div>
+{hero}
+</div></header>
+<nav><div class="w">{nav}</div></nav>
+<main class="w">{body}</main>
+<div class="srv"><div class="w">
+<h2>This server</h2>
+<p>A small machine shared by every visitor. It is here for trying the examples, not as a benchmark; measured figures are in <a href="{GIT}/blob/main/docs/08_In_the_Field.md">In the field</a>.</p>
+<dl>{facts}</dl>
+<p class="small">Visits: one address counts once per page and day, and robots are left out as far as they can be told. No cookies.</p>
+</div></div>
+<script>
+fetch("visits.json", {{ cache: "no-store" }}).then(function (r) {{ return r.json(); }}).then(function (v) {{
+    var f = function (x) {{ return x.toLocaleString("en"); }}, p = document.getElementById("visits"), b = document.createElement("b");
+    document.querySelectorAll(".n").forEach(function (e) {{ var x = v.hosts[e.dataset.host] || 0; if (x) e.textContent = f(x) + (x === 1 ? " visit" : " visits"); }});
+    b.textContent = f(v.total);
+    p.append(b, " visits since " + new Date(v.since + "T12:00").toLocaleDateString("en", {{ day: "numeric", month: "long", year: "numeric" }}) + ", " + f(v.today) + " today");
+    p.hidden = false;
+}}).catch(function () {{}});
+</script>
+{visit_js}
+</body>
+</html>
+'''
+tmp = os.path.join(out, 'index.html.tmp')
+with open(tmp, 'w', encoding='utf-8') as f:
+    f.write(page)
+os.chmod(tmp, 0o644)
+os.replace(tmp, os.path.join(out, 'index.html'))

@@ -4,6 +4,7 @@
 # the demo-server kit runs on Linux only: its extension-less scripts, systemd units and
 # config templates too
 tools/demo-server/** text eol=lf
+tools/demo-server/**/*.jpg binary
 # The engines are binaries, whatever their names
 bin/**  binary
 # GitHub's language bar counts source files and skips examples/ as documentation. Here the

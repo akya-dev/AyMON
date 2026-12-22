@@ -12,6 +12,7 @@
 #
 # Steps (steps/*.sh, in this order):
 #   10-packages   nginx, certbot, nftables, fail2ban, unattended-upgrades, git ...
+#   15-python     Python 3.11 + numpy, when examples.conf publishes an example that needs it
 #   20-host       SSH by key only, firewall (22/80/443 in; the engines out to nothing),
 #                 fail2ban, automatic security updates       (SKIP_HOST_HARDENING=1: none)
 #   30-engine     the repository, the engine, the EDU licence, one sandboxed unit per
