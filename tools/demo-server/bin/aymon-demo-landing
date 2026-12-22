@@ -50,10 +50,29 @@ body = ''.join(f'<section id="{i}"><h2>{esc(t)}</h2><ul class="c{min(len(ns), 4)
 facts = [('Engine', E('SRV_ENGINE') and f'AyMON {E("SRV_ENGINE")}, one process per example'),
          ('Each example', E('SRV_LIMITS')), ('Machine', E('SRV_MACHINE')), ('Host', E('SRV_HOST')), ('System', E('SRV_OS'))]
 facts = ''.join(f'<div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>' for k, v in facts if v)
-hero = ''
-if 'vision' in pub and os.path.exists(os.path.join(shots, '_hero.jpg')):
-    hero = (f'<a class="pic" href="https://{esc(pub["vision"][0])}{esc(sfx)}/"><img src="shots/_hero.jpg" width="640" height="360" '
-            'alt="Bottles on a filling line, seen by the camera of the bottle inspection example"></a>')
+# The drawing in the header: what the engine connects to, what it does, whom it serves
+SOURCES = [('PLCs and meters', 'Modbus, S7, OPC UA'), ('Cameras', 'RTSP, ONVIF, USB'),
+           ('Sensors and chips', 'GPIO, I²C, RS-485'), ('Network and IoT', 'SNMP, MQTT')]
+SERVED = [('Web pages', 'live values and video'), ('SQL databases', 'history and reports'),
+          ('AI assistants', 'through MCP'), ('People', 'alarms by e-mail')]
+DOES = ['alarms', 'live values', 'scripts', 'history']      # the widest one near the circle's middle
+
+def flow(cls, w, h, xl, xr, hub, ys, dy, lh):
+    """One size of the drawing: the columns' x, the circle's radius, the rows' y, two line heights."""
+    cx, cy, o = w // 2, h // 2, []
+    for x, end, items in ((xl, cx - hub, SOURCES), (xr, cx + hub, SERVED)):
+        m, left = (x + end) // 2, x < cx
+        at = f'x="{x - 12}" text-anchor="end"' if left else f'x="{x + 12}"'
+        for y, (k, v) in zip(ys, items):
+            o.append(f'<path d="M{x} {y}C{m} {y} {m} {cy} {end} {cy}"/><circle cx="{x}" cy="{y}" r="4"/>'
+                     f'<text {at} y="{y - 2}" class="k">{esc(k)}</text><text {at} y="{y + dy}" class="v">{esc(v)}</text>')
+    o.append(f'<circle cx="{cx}" cy="{cy}" r="{hub}" class="hub"/>')
+    o += [f'<text x="{cx}" y="{cy + (i - 1.25) * lh:.0f}" text-anchor="middle" class="c">{esc(s)}</text>' for i, s in enumerate(DOES)]
+    return (f'<svg class="flow {cls}" viewBox="0 0 {w} {h}" role="img" aria-label="Devices, cameras and sensors on the left, '
+            f'one engine in the middle, web pages, databases, AI assistants and people on the right">{"".join(o)}</svg>')
+
+hero = (flow('wide', 640, 360, 196, 444, 62, (40, 132, 224, 316), 19, 23)
+        + flow('slim', 358, 300, 127, 231, 40, (30, 108, 186, 264), 16, 15))     # a phone, a narrow window: larger letters
 
 page = f'''<!doctype html>
 <html lang="en">
@@ -73,8 +92,8 @@ body {{ margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Ope
 a {{ color: var(--link); }}
 a:focus-visible {{ outline: 3px solid #e2231a; outline-offset: 3px; }}
 header {{ background: var(--blue); color: #fff; }}
-header .w {{ display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: end; padding-top: 48px; }}
-header a {{ color: #fff; }}
+header .w {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; align-items: center; padding-top: 40px; }}
+.go a {{ color: #fff; }}
 h1 {{ font-size: clamp(2.1rem, 4.600vw, 3.250rem); line-height: 1.05; margin: 0 0 16px; font-weight: 800; }}
 header p {{ font-size: 1.1rem; margin: 0 0 24px; max-width: 34em; }}
 .go {{ display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin-bottom: 40px; }}
@@ -82,8 +101,11 @@ header p {{ font-size: 1.1rem; margin: 0 0 24px; max-width: 34em; }}
 .go .b:hover {{ background: #c71a12; }}
 #visits {{ margin: 0 0 40px; font-size: .95rem; }}
 #visits b {{ font-size: 1.7rem; line-height: 1.1; margin-right: 4px; }}
-.pic {{ display: block; align-self: end; line-height: 0; }}
-.pic img {{ width: 100%; height: auto; border-radius: 8px 8px 0 0; box-shadow: 0 0 0 1px #0002, 0 -8px 40px #0004; }}
+.flow {{ display: block; width: 100%; margin-bottom: 36px; font-family: inherit; }} .slim {{ display: none; }}
+.flow path {{ fill: none; stroke: #fff; stroke-opacity: .55; stroke-width: 2; }} .flow circle {{ fill: #ff8a73; }} .flow .hub {{ fill: #fff; }}
+.flow .k {{ fill: #fff; font-size: 18px; font-weight: 700; }} .flow .v {{ fill: #d5ddfb; font-size: 15px; }} .flow .c {{ fill: #1e40af; font-size: 15.500px; font-weight: 700; }}
+.slim .k {{ font-size: 13.500px; }} .slim .v {{ font-size: 12px; }} .slim .c {{ font-size: 11.500px; }}
+@media (max-width: 560px), (min-width: 761px) and (max-width: 1000px) {{ .wide {{ display: none; }} .slim {{ display: block; }} }}
 nav {{ background: var(--band); border-bottom: 1px solid var(--line); }}
 nav .w {{ display: flex; flex-wrap: wrap; gap: 0 24px; }}
 nav a {{ padding: 12px 0; text-decoration: none; font-weight: 600; font-size: .95rem; }}
@@ -106,7 +128,7 @@ dl {{ margin: 0 0 24px; display: grid; grid-template-columns: repeat(auto-fit, m
 dt {{ font-size: .875rem; color: var(--mut); }} dd {{ margin: 0; font-weight: 600; }}
 .srv .small {{ font-size: .875rem; color: var(--mut); margin: 0; max-width: 62em; }}
 @media (max-width: 1000px) {{ ul, ul.c4, #data ul {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
-@media (max-width: 760px) {{ header .w {{ grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 32px; }} .go {{ margin-bottom: 24px; }} #visits {{ margin-bottom: 28px; }} }}
+@media (max-width: 760px) {{ header .w {{ grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 32px; }} .go {{ margin-bottom: 24px; }} #visits {{ margin-bottom: 24px; }} .flow {{ margin-bottom: 24px; }} }}
 @media (max-width: 560px) {{ ul, ul.c2, ul.c4, #data ul {{ grid-template-columns: minmax(0, 1fr); }} }}
 @media (prefers-reduced-motion: reduce) {{ html {{ scroll-behavior: auto; }} }}
 </style>

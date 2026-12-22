@@ -37,8 +37,11 @@ port     = http,https
 logpath  = /var/log/nginx/access.log
 maxretry = 3
 
-# an address banned again and again: a week, every port
+# an address banned again and again (five times in a day): a week, every port, SSH too.
+# backend: fail2ban writes its bans to its own file, not to the journal
 [recidive]
 enabled  = true
+backend  = auto
+logpath  = /var/log/fail2ban.log
 bantime  = 1w
 findtime = 1d
