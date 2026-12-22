@@ -19,6 +19,8 @@
 #                 example, the reset and check timers
 #   35-aysvc      the update agent, when demo.env names one (AYSVC_BIN): each example's
 #                 engine from a signed package, its unit and sandbox kept
+#   37-mini       the AyMONmini page, when demo.env names its simulator (MINI_SIM): a simulated
+#                 board per visitor, each in a box of its own
 #   40-web        nginx, the certificate, the landing page
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)

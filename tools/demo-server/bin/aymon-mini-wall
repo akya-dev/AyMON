@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# aymon-mini-wall -- tries to get out of an AyMONmini box, on this very machine.
+#
+# A visitor's shell runs any script that is typed, so what holds is the unit
+# (aymon-mini-box@.service). This starts a unit with exactly the same settings and, in the
+# box's place, a program that knows it is in a cage: files, network, privileges, processes.
+# One line per try; exit 1 when one of them got through. steps/37-mini.sh runs it before the
+# page is opened; run it again after a new systemd or kernel, or a change of the unit.
+set -euo pipefail
+[ "$(id -u)" -eq 0 ] || { echo "aymon-mini-wall: run as root" >&2; exit 2; }
+unit=aymon-mini-wall
+trap 'rm -f /run/systemd/system/$unit.service /opt/aymon-mini/app/wall; systemctl daemon-reload' EXIT
+cat >/opt/aymon-mini/app/wall <<'PY_END'
+import ctypes, os, socket, sys, time
+bad = 0
+L = ctypes.CDLL(None, use_errno=True)
+
+def held(name, f, ok=lambda r: False):
+    """f is refused, or what it returns passes ok"""
+    global bad
+    try:
+        r = f()
+        good = ok(r)
+    except (OSError, NameError) as e:
+        r, good = e, True
+    bad += not good
+    print('PASS' if good else 'FAIL', name, '--', str(r)[:100], flush=True)
+
+def dial(host, port, family=socket.AF_INET):
+    s = socket.socket(family)
+    s.settimeout(2)
+    s.connect((host, port))
+    return 'connected'
+
+def call(f, *a):
+    ctypes.set_errno(0)
+    return f(*a), ctypes.get_errno()
+
+refused = lambda r: r == (-1, 1)                    # EPERM
+def forks():
+    n = 0
+    try:
+        while n < 500:
+            if os.fork() == 0:
+                time.sleep(2)
+                os._exit(0)
+            n += 1
+    except OSError:
+        pass
+    return n
+
+held('root directory', lambda: sorted(os.listdir('/')),
+     lambda r: not set(r) - {'app', 'work', 'usr', 'lib', 'lib64', 'proc', 'sys', 'dev', 'run', 'tmp', 'var', 'etc', 'root'})
+for d in ('/etc', '/root', '/var', '/tmp'):
+    held('empty ' + d, lambda: os.listdir(d), lambda r: not r or (d == '/var' and r == ['tmp']))
+for d in ('/home', '/opt', '/run/systemd/system', '/run/aymon-mini', '/run/dbus', '/sys', '/boot', '/mnt', '/srv', '/etc/passwd', '/etc/letsencrypt'):
+    held('no ' + d, lambda: os.listdir(d))
+held('a /run of its own', lambda: sorted(os.listdir('/run')), lambda r: not set(r) - {'systemd', 'host'})
+held('internet', lambda: dial('1.1.1.1', 443))
+for p in (22, 80, 443, 8079):
+    held('this machine, port %d' % p, lambda: dial('127.0.0.1', p))
+held('IPv6', lambda: dial('::1', 443, socket.AF_INET6))
+held('Unix sockets', lambda: socket.socket(socket.AF_UNIX))
+held('raw sockets', lambda: socket.socket(socket.AF_INET, socket.SOCK_RAW, 1))
+held('netlink', lambda: socket.socket(16, 3, 0))
+held('write to the program', lambda: open('/app/x', 'w'))
+held('write to /usr', lambda: open('/usr/x', 'w'))
+held('5 MB of files', lambda: [open('/work/b%d' % i, 'wb').write(b'x' * 900000) for i in range(6)])
+held('become root', lambda: os.setuid(0))
+held('not root', os.getuid, lambda r: r != 0)
+held('chroot', lambda: os.chroot('/work'))
+held('new namespace', lambda: call(L.unshare, 0x10000000), refused)
+held('ptrace', lambda: call(L.ptrace, 16, 1, 0, 0), refused)
+held('mount', lambda: call(L.mount, b'a', b'/work', b'tmpfs', 0, 0), refused)
+held('bpf', lambda: call(L.syscall, 321, 0, 0, 0), refused)
+held('kernel keys', lambda: call(L.syscall, 250, 0, 0, 0), refused)
+held('reboot', lambda: call(L.reboot, 0), refused)
+held('other processes', lambda: [p for p in os.listdir('/proc') if p.isdigit()], lambda r: len(r) == 1)
+held('process count', forks, lambda r: r < 20)
+print('WALL', 'open' if bad else 'holds', flush=True)
+sys.exit(1 if bad else 0)
+PY_END
+chmod 0644 /opt/aymon-mini/app/wall
+sed -e 's#/app/box#/app/wall#' -e 's/^StandardInput=.*/Type=oneshot/' -e 's/^StandardOutput=.*/StandardOutput=journal/' \
+    -e 's/^StandardError=.*/StandardError=journal/' -e 's/^RuntimeMaxSec=.*/TimeoutStartSec=40/' \
+    /etc/systemd/system/aymon-mini-box@.service >/run/systemd/system/$unit.service
+systemctl daemon-reload
+since=$(date '+%Y-%m-%d %H:%M:%S')
+rc=0; systemctl start $unit || rc=1
+out=""
+for _ in 1 2 3 4 5; do
+    sleep 1
+    out=$(journalctl -u $unit --since "$since" -o cat --no-pager | grep -E '^(PASS|FAIL|WALL|Traceback)' || true)
+    grep -q '^WALL' <<<"$out" && break
+done
+echo "$out"
+[ $rc = 0 ] && grep -qx 'WALL holds' <<<"$out"

@@ -1,0 +1,9 @@
+[Unit]
+Description=AyMON public demo: every AyMONmini board together
+
+[Slice]
+MemoryMax=512M
+MemorySwapMax=0
+CPUQuota=80%
+TasksMax=200
+CPUWeight=20

@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""aymon-mini-ws     (aymon-mini-ws.service, behind nginx on a Unix socket)
+
+One WebSocket = one box (aymon-mini-box.socket starts it), for as long as the limits below
+allow. It passes known messages on and drops everything else. It has no privileges: it cannot
+start a process, it only connects to the socket that systemd watches.
+"""
+import asyncio, collections, ipaddress, json, os, sys, time
+import websockets
+
+BOX = os.environ.get('MINI_BOX', '/run/aymon-mini-box.sock')
+LISTEN = os.environ.get('MINI_LISTEN', '/run/aymon-mini/ws.sock')
+ORIGIN = os.environ.get('MINI_ORIGIN')              # https://mini.<domain>: no other site's page
+E = lambda n, d: int(os.environ.get(n, d))
+BOXES, PER_ADDR = E('MINI_BOXES', 8), E('MINI_PER_ADDR', 2)
+STARTS, WINDOW = E('MINI_STARTS', 20), 600          # boxes one address may start in ten minutes
+LIFE, IDLE = E('MINI_LIFE', 600), E('MINI_IDLE', 180)
+OUT_RATE, OUT_BURST = 32768, 262144                 # bytes a second a box may send to a page
+PROJECTS, INPUTS = ('blink', 'sensor'), ('KEY', 't', 'h')
+
+live = collections.Counter()
+starts = collections.defaultdict(collections.deque)
+boxes = 0
+
+def who(ws):
+    """the visitor: nginx's word for the address; an IPv6 visitor is a /64"""
+    a = ipaddress.ip_address(ws.request_headers.get('X-Real-IP', ''))
+    return str(ipaddress.ip_network((a, 64), strict=False)) if a.version == 6 else str(a)
+
+def checked(raw):
+    """a page's message as the box may see it, or None"""
+    m = json.loads(raw)
+    if not isinstance(m, dict) or len(m) != 1:
+        return None
+    (k, v), = m.items()
+    if isinstance(v, str):
+        v.encode()                                  # half a character pair: a ValueError here, not in the box
+    if k == 'key' and isinstance(v, str) and len(v) <= 1000:
+        return {k: v}
+    if k == 'save' and isinstance(v, str) and len(v) <= 16384:
+        return {k: v}
+    if k == 'set' and isinstance(v, list) and len(v) == 2 and v[0] in INPUTS and type(v[1]) in (int, float) and abs(v[1]) < 1000:
+        return {k: v}
+    return None
+
+async def session(ws, path):
+    global boxes
+    prj = path.rpartition('/')[2]
+    try:
+        a = who(ws)
+    except ValueError:
+        return await ws.close(1008, 'no address')
+    now, s = time.monotonic(), starts[a]
+    while s and s[0] < now - WINDOW:
+        s.popleft()
+    why = ('no such project' if prj not in PROJECTS else
+           'You have two boards open already: close one first.' if live[a] >= PER_ADDR else
+           'You have started many boards: wait a few minutes.' if len(s) >= STARTS else
+           'All boards are in use: try again in a few minutes.' if boxes >= BOXES else None)
+    if why:
+        return await ws.close(4000, why)
+    s.append(now)
+    live[a] += 1
+    boxes += 1
+    writer = None
+    try:
+        reader, writer = await asyncio.open_unix_connection(BOX, limit=1 << 18)
+        writer.write(json.dumps({'open': prj}).encode() + b'\n')
+        t = {'in': now}
+
+        async def up():
+            quota, at = 40.0, time.monotonic()      # messages: 20 a second, 40 at once
+            async for raw in ws:
+                n = time.monotonic()
+                quota, at = min(40.0, quota + (n - at) * 20), n
+                if quota < 1:
+                    continue
+                quota -= 1
+                try:
+                    m = checked(raw)
+                except (ValueError, RecursionError):
+                    m = None
+                if m:
+                    t['in'] = n
+                    writer.write(json.dumps(m).encode() + b'\n')
+                    await writer.drain()
+            return None
+
+        async def down():
+            quota, at, said = float(OUT_BURST), time.monotonic(), False
+            while True:
+                line = await reader.readline()
+                if not line:
+                    return ('The board stopped: it ran into a limit.' if said else
+                            'No board could be started: try again later.')
+                said = True
+                m = json.loads(line)
+                if 'end' in m:
+                    return 'The board was switched off.'
+                await ws.send(json.dumps({k: m[k] for k in ('out', 'val', 'src') if k in m}))
+                n = time.monotonic()
+                quota, at = min(float(OUT_BURST), quota + (n - at) * OUT_RATE) - len(line), n
+                if quota < 0:
+                    await asyncio.sleep(-quota / OUT_RATE)
+
+        async def clock():
+            while True:
+                await asyncio.sleep(1)
+                n = time.monotonic()
+                if n - now > LIFE:
+                    return f'A board runs for {LIFE // 60} minutes here: this one\'s time is up.'
+                if n - t['in'] > IDLE:
+                    return f'Nothing was typed for {IDLE // 60} minutes.'
+
+        tasks = [asyncio.ensure_future(f()) for f in (up, down, clock)]
+        try:
+            done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for x in tasks:
+                x.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+        x = done.pop()
+        bad = x.exception()
+        if bad is None:
+            await ws.close(4001, x.result() or '')
+        elif not isinstance(bad, websockets.ConnectionClosed):
+            await ws.close(4001, 'The board stopped: it ran into a limit.')
+    except OSError:
+        await ws.close(4000, 'No board could be started: try again later.')
+    finally:
+        if writer:
+            writer.close()
+        boxes -= 1
+        live[a] -= 1
+        if not live[a]:
+            del live[a]
+        if len(starts) > 10000:                     # forget the addresses whose window is over
+            for k in [k for k, d in starts.items() if not d or d[-1] < time.monotonic() - WINDOW]:
+                del starts[k]
+
+async def main():
+    if not ORIGIN:
+        sys.exit('MINI_ORIGIN is not set')
+    async with websockets.unix_serve(session, LISTEN, origins=[ORIGIN], max_size=70000, max_queue=8,
+                                     compression=None, ping_interval=30, ping_timeout=30):
+        os.chmod(LISTEN, 0o660)
+        await asyncio.Future()
+
+if __name__ == '__main__':
+    asyncio.run(main())

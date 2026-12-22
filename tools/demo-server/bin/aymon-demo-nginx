@@ -31,6 +31,7 @@ names=("$DEMO_DOMAIN")
 while read -r label path port prj roots; do
     for h in $(hostnames_of "$label" "$roots"); do names+=("$h"); done
 done < <(examples)
+for h in $(mini_host); do names+=("$h"); done
 
 # ---- http level ---------------------------------------------------------------------------
 {
@@ -250,6 +251,38 @@ server {
 EOF
     done
 done < <(examples)
+for h in $(mini_host); do
+cat <<EOF
+
+# mini -- the AyMONmini page (steps/37-mini.sh): files, and a board per WebSocket
+server {
+    listen $HTTPS_PORT ssl http2;
+    listen [::]:$HTTPS_PORT ssl http2;
+    server_name $h;
+    include snippets/aymon-demo-server.conf;
+    include snippets/aymon-demo-visit.conf;
+    root $MINI/www;
+    location / {
+        limit_req zone=aymon_req burst=20 nodelay;
+        sub_filter '</body>' '$VISIT_JS</body>';
+        try_files \$uri \$uri/ =404;
+    }
+    location ~ ^/ws/(blink|sensor)\$ {
+        limit_req zone=aymon_req burst=5 nodelay;
+        limit_conn aymon_conn 24;   # (a limit_conn here replaces the server's: both again)
+        limit_conn aymon_ws 4;
+        proxy_pass http://unix:/run/aymon-mini/ws.sock;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection \$aymon_connection;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For "";
+        proxy_read_timeout 120s;    # the broker pings every 30 s
+    }
+}
+EOF
+done
 fi
 } >"$site"
 ln -sfn "$site" "$NGX/sites-enabled/aymon-demo"
@@ -269,9 +302,12 @@ srv_eng=$( { grep -aoE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]{3,}' "$eng_lib" 2>/dev/nul
 srv_unit="$KIT/systemd/$UNIT@.service"
 srv_memmax=$(awk -F= '/^MemoryMax=/ {print $2}' "$srv_unit" 2>/dev/null | sed -e 's/M$/ MB/' -e 's/G$/ GB/' || true)
 srv_cpuq=$(awk -F= '/^CPUQuota=/ {print $2}' "$srv_unit" 2>/dev/null || true)
-while read -r label path port prj roots; do
-    for h in $(hostnames_of "$label" "$roots"); do printf '%s\t%s\t%s\n' "$h" "$label" "$path"; done
-done < <(examples) |
+{
+    while read -r label path port prj roots; do
+        for h in $(hostnames_of "$label" "$roots"); do printf '%s\t%s\t%s\n' "$h" "$label" "$path"; done
+    done < <(examples)
+    for h in $(mini_host); do printf '%s\tmini\thttps://github.com/akya-dev/AyMON-mini\n' "$h"; done
+} |
     PORT_SFX=$port_sfx VISIT_JS=$VISIT_JS RESET_HOURS=$RESET_HOURS SRV_ENGINE=$srv_eng SRV_OS=$srv_os \
     SRV_HOST=$DEMO_HOST_NOTE SRV_MACHINE="$srv_cpu virtual cores${srv_model:+ ($srv_model)}${srv_mem:+, about $srv_mem GB of memory}" \
     SRV_LIMITS="at most ${srv_memmax:-?} of memory and ${srv_cpuq:-?} of one core" \

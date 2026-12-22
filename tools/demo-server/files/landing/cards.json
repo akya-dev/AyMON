@@ -4,7 +4,7 @@
     { "id": "labs", "name": "Labs and machines", "cards": ["robotarm", "oee", "pid", "adsb"] },
     { "id": "protocols", "name": "Protocols, both ends", "cards": ["modbus", "mqtt", "snmp"] },
     { "id": "data", "name": "Data and history", "cards": ["records", "durable", "sqlite", "mirror", "sqlxdb", "xdbsql"] },
-    { "id": "board", "name": "Boards, no parts needed", "cards": ["fan", "lock", "reverse"] },
+    { "id": "board", "name": "Boards, no parts needed", "cards": ["mini", "fan", "lock", "reverse"] },
     { "id": "web", "name": "Pages and hosting", "cards": ["pages", "acme", "beta"] }
   ],
   "cards": {
@@ -25,6 +25,7 @@
     "xdbsql":   ["SQL on the live tree", "Ask the running engine in SQL: live points, their limits and the stored history in one statement."],
     "fan":      ["A fan that follows the temperature", "Warm the room, turn the knob, press the button. The sensor, display and motor driver are simulated chips."],
     "lock":     ["Door lock with keypad and card", "Type a code or hold up a card and the bolt moves. Three wrong codes block it for 30 seconds."],
+    "mini":     ["A board you can type to", "AyMONmini on a simulated ESP32. Type at its shell, press its button, warm its sensor, change its program and run it."],
     "reverse":  ["Parking sensor", "Move the obstacle nearer: the buzzer speeds up and the LED matrix fills."],
     "pages":    ["Tank farm, pages by the engine", "HTML written by the engine itself. The values are in the page source, with no script and no data call."],
     "acme":     ["Site ACME", "One of two complete projects in one engine process, with its own files, page, log and clock."],

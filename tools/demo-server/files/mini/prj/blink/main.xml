@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The LED blinks; the BOOT button changes how fast.
+     SPDX-License-Identifier: MIT
+     Copyright (c) 2026 Senol Ercetin -->
+<xdb id="BLINK" xdb_tz="America/Toronto" sta="0x0300" sta_typ="0x142" xdb_init="main.init(evt);">
+	<config>
+		<script id="main" xdb_fnc="[SCR.prs]" src="%DB%/main.js" language="JScript"></script>
+	</config>
+	<data>
+		<!-- every 0.1 s: main.turn(evt) -->
+		<var id="T_TURN" xdb_fnc="[XDB.evt]" sta="0x0303" sta_typ="0x142" sta_fnc="[EVT.sta]"
+		     evt="" evt_typ="0x1201" evt_cfg="0x0002" evt_per="0.1" evt_dly="0" evt_syn="0"
+		     evt_fnc="[main.turn]"/>
+		<!-- how many tenths of a second the LED stays on, then off -->
+		<var id="SPEED" sta="0x0303" sta_typ="0x142" val="5" val_typ="0x0204"/>
+	</data>
+</xdb>

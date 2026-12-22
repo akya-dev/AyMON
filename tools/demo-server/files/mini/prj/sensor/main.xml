@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An AHT20 temperature and humidity sensor; the LED lights above LIMIT.
+     SPDX-License-Identifier: MIT
+     Copyright (c) 2026 Senol Ercetin -->
+<xdb id="SENSOR" xdb_tz="America/Toronto" sta="0x0300" sta_typ="0x142" xdb_init="main.init(evt);">
+	<config>
+		<script id="main" xdb_fnc="[SCR.prs]" src="%DB%/main.js" language="JScript"></script>
+		<!-- the driver: drivers/aht20.js of the repository, sent to the board as /fs/lib/aht20.js -->
+		<script id="aht" xdb_fnc="[SCR.prs]" src="%DB%/lib/aht20.js" language="JScript"></script>
+	</config>
+	<data>
+		<!-- every 2 s: main.read(evt) -->
+		<var id="T_READ" xdb_fnc="[XDB.evt]" sta="0x0303" sta_typ="0x142" sta_fnc="[EVT.sta]"
+		     evt="" evt_typ="0x1201" evt_cfg="0x0002" evt_per="2" evt_dly="0" evt_syn="0"
+		     evt_fnc="[main.read]"/>
+		<!-- the values; 0x1308 = a 64-bit float whose chain runs at every write: ATR.rou rounds to val_rou -->
+		<var id="TEMP" sta="0x0303" sta_typ="0x142" val="0" val_typ="0x1308" val_fnc="[ATR.rou]" val_rou="0.1"/>
+		<var id="HUM" sta="0x0303" sta_typ="0x142" val="0" val_typ="0x1308" val_fnc="[ATR.rou]" val_rou="0.1"/>
+		<!-- the LED lights above this many degrees -->
+		<var id="LIMIT" sta="0x0303" sta_typ="0x142" val="30" val_typ="0x0308"/>
+	</data>
+</xdb>

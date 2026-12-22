@@ -1,0 +1,65 @@
+[Unit]
+Description=AyMON public demo: one visitor's AyMONmini board
+CollectMode=inactive-or-failed
+
+# A visitor's shell runs any script that is typed, so this unit is the wall, not the program:
+# a user of its own, no network but its own loopback, a file system that holds the program and
+# 2 MB of memory to write to, and nothing of it left when the page closes.
+[Service]
+ExecStart=/usr/bin/python3 -I /app/box
+StandardInput=socket
+StandardOutput=socket
+StandardError=null
+Slice=aymon-mini.slice
+RuntimeMaxSec=660
+TimeoutStopSec=2
+KillMode=control-group
+OOMPolicy=kill
+
+DynamicUser=yes
+UMask=0077
+# An empty directory as the root, not TemporaryFileSystem=/: with DynamicUser= (it implies
+# ProtectSystem=strict) that line is dropped without a word and the machine's files are visible.
+# aymon-mini-box looks for itself and does not start when it can see them.
+RootDirectory=/opt/aymon-mini/root
+MountAPIVFS=yes
+# (/run is the box's own, systemd puts it together there; closing it fails with systemd 255)
+InaccessiblePaths=+/sys
+TemporaryFileSystem=/work:rw,size=2M,nr_inodes=200,mode=1777,nosuid,nodev,noexec
+BindReadOnlyPaths=/opt/aymon-mini/app:/app /usr /lib /lib64
+PrivateNetwork=yes
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET
+PrivateDevices=yes
+PrivateIPC=yes
+PrivateUsers=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+KeyringMode=private
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @debug @keyring
+SystemCallErrorNumber=EPERM
+
+MemoryMax=64M
+MemorySwapMax=0
+CPUQuota=15%
+TasksMax=16
+LimitCORE=0
+LimitNOFILE=64
+LimitFSIZE=1M
+Nice=5

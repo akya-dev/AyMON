@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The board's map: an ESP32-S3 kit with an AHT20 sensor on its I2C pins and an LED on GPIO2.
+     sim = what a PC opens the line on (here a chip model in script); the board ignores it. -->
+<board id="DEMO_S3">
+	<gpio id="LED" pin="2" dir="out" init="0" sim=""/>
+	<i2c id="BUS0" sda="8" scl="9" hz="100000" sim="js:sim/aht20.sim.js@0x38"/>
+</board>

@@ -42,6 +42,7 @@ the certificate, and resets and restarts every example.
 | `20-host` | SSH by key only, the firewall, fail2ban, nightly security updates (`SKIP_HOST_HARDENING=1`: none of these) |
 | `30-engine` | clones the repository to `/opt/aymon-demo/repo`, the engine of this CPU (`bin/linux-x64` / `bin/linux-arm64`), the EDU licence, one sandboxed unit per example, the reset and check timers |
 | `35-aysvc` | only with `AYSVC_BIN` in `demo.env`: the update agent, below |
+| `37-mini` | only with `MINI_SIM` in `demo.env`: the AyMONmini page, below |
 | `40-web` | nginx, one Let's Encrypt certificate for every name, the landing page `https://$DEMO_DOMAIN/` (the examples, then a "This server" table read from the machine -- cores, memory, system, engine version, each example's limits -- plus `DEMO_HOST_NOTE`, so that nobody takes this box's speed for the engine's) |
 
 ## Choices, and why
@@ -148,6 +149,24 @@ they are do not count, nor does an address in a big cloud's data centre (`bin/ay
 fetches the ranges Google, Amazon, Azure, Oracle, DigitalOcean and Linode publish, once a week). A
 robot elsewhere that behaves like a browser does count, so read the number as an upper bound. No cookie, and no address is kept beyond nginx's own 14 days of logs; the counts per day are
 in `/var/lib/aymon-demo-visits/days.json`.
+
+## The AyMONmini page
+
+`https://mini.$DEMO_DOMAIN/` gives each visitor a simulated ESP32 board with AyMONmini's own shell. The
+shell runs any script that is typed, so a visitor does run code on this server. No list of forbidden
+commands holds that; a box does:
+
+| Piece | What it is |
+|---|---|
+| `files/mini/www` | the page. What a board prints is only ever shown as text |
+| `bin/aymon-mini-ws` | the WebSocket broker, behind nginx on a Unix socket. It has no privileges and starts nothing: it connects to a socket that systemd watches. It counts: 8 boards at once, 2 per address (an IPv6 /64 is one address), 20 starts in 10 minutes, 10 minutes a board, 3 minutes without input, 32 KB/s out |
+| `aymon-mini-box@.service` | one visitor's box: a user of its own, an empty root directory with `/usr` read-only, no network but its own loopback, 2 MB to write to, 64 MB, 15 % of a core, 16 tasks. All of it is gone when the page closes. All boxes together: 512 MB, 80 % of a core |
+| `bin/aymon-mini-box` | in the box: starts `mini_sim` with the project and joins its console and its simulation door. It does not start when it can see the machine's files or network |
+| `bin/aymon-mini-wall` | runs a program that tries to get out of the same box. `37-mini` runs it first and leaves the page closed when a try succeeds. Run it again after a new systemd or kernel |
+
+`mini_sim`, the simulator, is not in this repository: put a build for this server somewhere and name it
+in `demo.env` (`MINI_SIM=/root/mini/mini_sim`). What a box cannot hold is a hole in the Linux kernel:
+keep the security updates on, and keep nothing on this server that must stay secret.
 
 ## The host page of PRJEDU_sites
 

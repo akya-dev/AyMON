@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""aymon-mini-box     (aymon-mini-box@.service: one visitor's box, one process tree, thrown away)
+
+Runs one AyMONmini project in mini_sim and joins its console, its simulation door and its
+main.js into one stream on stdin / stdout: a JSON object a line.
+
+  in    {"open":"blink"}          the first line: which project
+        {"key":"text"}            typed at the board's shell
+        {"set":["KEY",0]}         a simulated input, of the project's list below
+        {"save":"text"}           writes main.js
+  out   {"out":"text"}  {"val":{..}}  {"src":"main.js' text"}  {"end":"why"}
+
+It holds no secret and enforces nothing that matters: what a visitor may reach is decided by
+the unit (no network, no files, limits), since the shell runs any script a visitor types.
+"""
+import codecs, json, os, selectors, shutil, socket, subprocess, sys, time
+
+APP = os.environ.get('MINI_APP', '/app')
+WORK = os.environ.get('MINI_WORK', '/work')
+PORT, KEY = 7001, os.urandom(8).hex()
+SRC_MAX = 16384
+# what the page shows (name: target, field) and what it may set (name: target, format, low, high)
+PROJECTS = {
+    'blink': ({'LED': ('LED', 'level'), 'KEY': ('KEY', 'level')}, {'KEY': ('KEY', 'level=%d', 0, 1)}),
+    'sensor': ({'LED': ('LED', 'level'), 't': ('BUS0@0x38', 't'), 'h': ('BUS0@0x38', 'h')},
+               {'t': ('BUS0@0x38', 't=%.1f', -40, 85), 'h': ('BUS0@0x38', 'h=%.1f', 0, 100)}),
+}
+
+def walled():
+    """the unit's wall stands: an empty root, no way out. A box without it must not run."""
+    if set(os.listdir('/')) - {'app', 'work', 'usr', 'lib', 'lib64', 'proc', 'sys', 'dev', 'run', 'tmp', 'var', 'etc', 'root'}:
+        return False
+    if os.path.exists('/etc/passwd') or os.getuid() == 0 or os.access('/sys', os.R_OK):
+        return False
+    if set(os.listdir('/run')) - {'systemd', 'host'} or os.path.exists('/run/systemd/system'):
+        return False
+    with open('/proc/self/net/dev') as f:           # two lines of heading, then an interface a line
+        return [x.split(':')[0].strip() for x in f.readlines()[2:]] == ['lo']
+
+def say(**o):
+    b = (json.dumps(o) + '\n').encode()
+    while b:                                        # a slow reader holds us here, and so the board
+        b = b[os.write(1, b):]
+
+class Lines:
+    """whole lines out of a stream's pieces"""
+    def __init__(self): self.b = b''
+    def feed(self, d):
+        *full, self.b = (self.b + d).split(b'\n')
+        if len(self.b) > 65536:
+            raise ValueError('a line too long')
+        return full
+
+if not os.environ.get('MINI_NO_WALL') and not walled():
+    sys.exit('the sandbox is not in place')
+inp, first = Lines(), []
+while not first:
+    d = os.read(0, 4096)
+    if not d:
+        sys.exit(0)
+    first = inp.feed(d)
+name = json.loads(first[0])['open']
+shows, sets = PROJECTS[name]
+prj = os.path.join(WORK, name)
+shutil.copytree(os.path.join(APP, 'prj', name), prj, copy_function=shutil.copyfile)
+main = os.path.join(prj, 'main.js')
+with open(main, encoding='utf-8') as f:
+    say(src=f.read())
+
+p = subprocess.Popen([os.path.join(APP, 'mini_sim'), name, f'-ctl:{PORT},{KEY}'], cwd=WORK,
+                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=0)
+os.set_blocking(p.stdin.fileno(), False)
+text = codecs.getincrementaldecoder('utf-8')('replace')
+sel = selectors.DefaultSelector()
+sel.register(0, selectors.EVENT_READ, 'in')
+sel.register(p.stdout, selectors.EVENT_READ, 'out')
+
+door, answers, waiting, asked, last, turn = None, Lines(), [], 0.0, {}, 0.0
+
+def ask(op, *a):
+    door.sendall((json.dumps({'key': KEY, 'op': op, 'a': list(a)}) + '\n').encode())
+
+def handle(line):
+    m = json.loads(line)
+    if 'key' in m:
+        try:
+            p.stdin.write(str(m['key']).encode()[:2000])
+        except BlockingIOError:                     # a board that hangs reads nothing: the text is lost
+            pass
+    elif 'save' in m:
+        with open(main, 'w', encoding='utf-8', newline='') as f:
+            f.write(str(m['save'])[:SRC_MAX])
+    elif 'set' in m and door and len(waiting) < 50:
+        n, v = m['set']
+        if n in sets:
+            target, fmt, lo, hi = sets[n]
+            waiting.append(None)
+            ask('set', target, fmt % min(hi, max(lo, float(v))))
+
+for line in first[1:]:
+    handle(line)
+end = 'the board was switched off'
+while True:
+    now = time.monotonic()
+    if door is None and now > turn + 0.2:
+        turn = now
+        try:
+            door = socket.create_connection(('127.0.0.1', PORT), 0.5)
+            sel.register(door, selectors.EVENT_READ, 'door')
+        except OSError:
+            pass
+    if door and not waiting and now > asked + 0.1:  # the values the page draws, ten times a second
+        asked = now
+        for n, (target, field) in shows.items():
+            waiting.append((n, field))
+            ask('get', target)
+    for k, _ in sel.select(0.05):
+        if k.data == 'in':
+            d = os.read(0, 4096)
+            if not d:
+                p.kill()
+                sys.exit(0)
+            for line in inp.feed(d):
+                handle(line)
+        elif k.data == 'out':
+            d = os.read(p.stdout.fileno(), 4096)
+            if not d:
+                say(end=end)
+                sys.exit(0)
+            say(out=text.decode(d))
+        else:
+            d = door.recv(4096)
+            if not d:
+                sel.unregister(door)
+                door, waiting = None, []
+                continue
+            new = {}
+            for line in answers.feed(d):
+                w = waiting.pop(0) if waiting else None
+                r = json.loads(line).get('r')
+                if w and isinstance(r, dict) and w[1] in r and last.get(w[0]) != r[w[1]]:
+                    new[w[0]] = last[w[0]] = r[w[1]]
+            if new:
+                say(val=new)

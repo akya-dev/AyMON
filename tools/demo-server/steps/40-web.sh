@@ -8,6 +8,7 @@ names=("$DEMO_DOMAIN")
 while read -r label path port prj roots; do
     for h in $(hostnames_of "$label" "$roots"); do names+=("$h"); done
 done < <(examples)
+for h in $(mini_host); do names+=("$h"); done
 
 # port 80 first: Let's Encrypt asks there before any certificate exists. (Once one exists
 # the full configuration stays up while the certificate is renewed or expanded.)

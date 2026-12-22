@@ -9,6 +9,7 @@ RUN=$STATE/run
 LICDIR=$STATE/lic
 ENGINE_USER=aymon
 UNIT=aymon-demo
+MINI=/opt/aymon-mini             # the AyMONmini page: program, projects, page (steps/37-mini.sh)
 # the update agent (AYSVC_BIN in demo.env): its service, binary, home and configuration
 AYSVC_NAME=aymon-demo-svc
 AYSVC_DIR=$PREFIX/aysvc
@@ -33,6 +34,7 @@ load_env() {
     AYSVC_KEYS=${AYSVC_KEYS:-}
     AYSVC_ALLOW_DEV=${AYSVC_ALLOW_DEV:-0}
     ENGINE_VER=${ENGINE_VER:-}
+    MINI_SIM=${MINI_SIM:-}            # empty = no AyMONmini page
 }
 
 # an example's licence argument: the EDU licence for PRJEDU_* / PRJDEV_* (the names it is bound
@@ -66,6 +68,11 @@ hostnames_of() {   # label roots
     else
         for r in ${roots//,/ }; do echo "${r#*:}.$DEMO_DOMAIN"; done
     fi
+}
+
+# the AyMONmini page's public name, once steps/37-mini.sh has opened it
+mini_host() {
+    if [ -n "$MINI_SIM" ] && systemctl is-enabled --quiet aymon-mini-ws.service 2>/dev/null; then echo "mini.$DEMO_DOMAIN"; fi
 }
 
 engine_platform() {

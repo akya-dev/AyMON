@@ -1,0 +1,45 @@
+[Unit]
+Description=AyMON public demo: the AyMONmini page's sessions
+Requires=aymon-mini-box.socket
+After=aymon-mini-box.socket
+
+[Service]
+ExecStart=/usr/bin/python3 -I /opt/aymon-demo/kit/bin/aymon-mini-ws
+Environment=MINI_ORIGIN=@ORIGIN@
+Restart=always
+RestartSec=2
+DynamicUser=yes
+Group=www-data
+RuntimeDirectory=aymon-mini
+RuntimeDirectoryMode=0750
+UMask=0007
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+MemoryMax=128M
+CPUQuota=30%
+TasksMax=16
+LimitNOFILE=256
+
+[Install]
+WantedBy=multi-user.target

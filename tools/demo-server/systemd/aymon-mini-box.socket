@@ -1,0 +1,16 @@
+[Unit]
+Description=AyMON public demo: AyMONmini boards, one box a connection
+
+[Socket]
+ListenStream=/run/aymon-mini-box.sock
+SocketUser=root
+SocketGroup=www-data
+SocketMode=0660
+Accept=yes
+# the broker counts to 8 itself; two more for boxes on their way out
+MaxConnections=10
+TriggerLimitIntervalSec=10s
+TriggerLimitBurst=40
+
+[Install]
+WantedBy=sockets.target

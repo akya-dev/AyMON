@@ -29,11 +29,12 @@ for n in os.listdir(shots):
 GIT = 'https://github.com/akya-dev/AyMON'
 def card(n):
     host, path = pub[n]
+    src_url = path if path.startswith('https://') else f'{GIT}/tree/main/{path}'
     title, text = cfg['cards'].get(n, [n, ''])
     pic = f'<img src="shots/{esc(n)}.jpg" width="640" height="400" loading="lazy" alt="">' \
         if os.path.exists(os.path.join(shots, n + '.jpg')) else ''
     return (f'<li><a class="open" href="https://{esc(host)}{esc(sfx)}/">{pic}<h3>{esc(title)}</h3></a>'
-            f'<p>{esc(text)}</p><div class="foot"><a href="{GIT}/tree/main/{esc(path)}">Source</a>'
+            f'<p>{esc(text)}</p><div class="foot"><a href="{esc(src_url)}">Source</a>'
             f'<span class="n" data-host="{esc(host)}"></span></div></li>')
 
 groups, left = [], list(pub)

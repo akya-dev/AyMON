@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AyMONmini: a board you can type to</title>
+<meta name="description" content="A simulated ESP32 board running AyMONmini: type at its shell, press its button, warm its sensor, change its program.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231e40af'/%3E%3Cpath d='M4 5l3 3-3 3M9 11h4' fill='none' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E">
+<style>
+:root { color-scheme: light dark; --bg: #fff; --ink: #16192b; --mut: #555b70; --line: #d0d5e4; --blue: #1e40af; --link: #1e40af; --band: #eef1fb; --term: #11162a; }
+@media (prefers-color-scheme: dark) { :root { --bg: #10131f; --ink: #eceef6; --mut: #a7adc2; --line: #353b54; --blue: #1b368f; --link: #9db4ff; --band: #181c2c; --term: #0a0d18; } }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Open Sans", "Segoe UI", system-ui, Arial, sans-serif; }
+.w { max-width: 1240px; margin: 0 auto; padding: 0 max(3vw, 16px); }
+a { color: var(--link); }
+button, input, textarea { font: inherit; }
+:focus-visible { outline: 3px solid #e2231a; outline-offset: 2px; }
+header { background: var(--blue); color: #fff; padding: 18px 0 20px; }
+header a { color: #fff; }
+h1 { font-size: clamp(1.6rem, 3.2vw, 2.2rem); line-height: 1.15; margin: 6px 0; font-weight: 800; }
+header p { margin: 0; max-width: 48em; }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 16px; }
+.pick button, .bar button, .try button, #hold { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 6px; padding: 9px 16px; min-height: 44px; cursor: pointer; }
+.pick button[aria-pressed=true] { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 700; }
+.cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; align-items: start; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.bar [role=tab] { border-color: transparent; border-bottom: 3px solid transparent; border-radius: 0; padding: 8px 6px; margin-right: 10px; background: none; }
+.bar [role=tab][aria-selected=true] { border-bottom-color: var(--link); font-weight: 700; }
+#power { min-width: 190px; }
+#state { margin-left: auto; font-size: .9rem; color: var(--mut); }
+.term, #src { height: 430px; background: var(--term); color: #dfe5fb; border-radius: 8px; font: 14px/1.45 ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace; }
+.term { overflow-y: auto; padding: 12px 14px; cursor: text; }
+.term div { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.45em; }
+.term .e { color: #ff9d8f; } .term .a { color: #ffd479; } .term .l { color: #8fa3d9; } .term .n { color: #7fd8a4; }
+.in { display: flex; } .in span { white-space: pre; color: #7fd8a4; }
+.in input { flex: 1; background: none; border: 0; padding: 0; color: #fff; font: inherit; outline: none; }
+#src { display: block; width: 100%; padding: 12px 14px; border: 0; resize: vertical; tab-size: 4; white-space: pre; overflow: auto; }
+.try { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.try button { font: 14px/1.4 ui-monospace, Consolas, monospace; padding: 8px 12px; text-align: left; overflow-wrap: anywhere; }
+.go { background: #d81f16 !important; color: #fff !important; border-color: #d81f16 !important; font-weight: 700; }
+button:disabled, input:disabled { opacity: .5; cursor: default; }
+.side svg { display: block; width: 100%; height: auto; }
+.sl { display: grid; grid-template-columns: 7.5em 1fr 4.5em; gap: 12px; align-items: center; min-height: 44px; }
+.sl output { font-weight: 700; text-align: right; } .sl input { width: 100%; accent-color: #d81f16; }
+#hold { width: 100%; margin-top: 8px; touch-action: none; user-select: none; }
+.side p { margin: 12px 0 0; color: var(--mut); }
+.foot { background: var(--band); border-top: 1px solid var(--line); margin-top: 40px; padding: 28px 0; font-size: .95rem; }
+.foot p { margin: 0 0 8px; max-width: 60em; }
+[hidden] { display: none !important; }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } .side { order: -1; max-width: 460px; } .term, #src { height: 340px; } #state { margin-left: 0; width: 100%; } .in input { font-size: 16px; } }
+</style>
+</head>
+<body>
+<header><div class="w">
+<a href="https://demo.aymon.ca/" id="home">All examples</a>
+<h1>AyMONmini: a board you can type to</h1>
+<p>AyMONmini is AyMON's small runtime for ESP32 boards. This board is simulated, its program and its shell are the real ones. Yours alone, for ten minutes.</p>
+</div></header>
+<main class="w">
+<div class="pick" id="pick">
+<button type="button" data-p="blink" aria-pressed="true">LED and button</button>
+<button type="button" data-p="sensor" aria-pressed="false">Temperature sensor</button>
+<button type="button" class="go" id="power">Switch the board on</button>
+</div>
+<div class="cols">
+<section>
+<div class="bar" role="tablist">
+<button type="button" role="tab" id="t_sh" aria-selected="true" aria-controls="p_sh">Shell</button>
+<button type="button" role="tab" id="t_src" aria-selected="false" aria-controls="p_src">main.js</button>
+<span id="state" role="status">The board is off.</span>
+</div>
+<div id="p_sh" role="tabpanel" aria-labelledby="t_sh">
+<div class="term" id="term"><div id="log"></div><div class="in"><span id="ps"></span><input id="cmd" aria-label="Command" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="900" disabled></div></div>
+<div class="try" id="try"></div>
+</div>
+<div id="p_src" role="tabpanel" aria-labelledby="t_src" hidden>
+<textarea id="src" aria-label="main.js" spellcheck="false" maxlength="16000" disabled></textarea>
+<div class="try"><button type="button" class="go" id="save" disabled>Save and run</button></div>
+</div>
+</section>
+<section class="side">
+<svg viewBox="0 0 420 300" role="img" aria-label="The simulated board" id="pic">
+<defs><radialGradient id="g"><stop offset="0" stop-color="#ff5a3c"/><stop offset=".35" stop-color="#ff5a3c" stop-opacity=".55"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/></radialGradient></defs>
+<g id="wires" fill="none" stroke-width="4" stroke-linecap="round">
+<path d="M232 62C280 62 268 96 312 96" stroke="#d81f16"/><path d="M232 82C276 82 272 112 312 112" stroke="#6b7390"/>
+<path d="M232 122C272 122 276 128 312 128" stroke="#e0a800"/><path d="M232 142C276 142 272 144 312 144" stroke="#2f7fd6"/></g>
+<rect x="24" y="10" width="220" height="280" rx="12" fill="#1c2436"/>
+<g fill="#c9a24a" id="pins"></g>
+<rect x="74" y="26" width="120" height="122" rx="4" fill="#b9c0cf"/><rect x="74" y="10" width="120" height="30" rx="3" fill="#0f1422"/>
+<path d="M84 32V17h14v12h14V17h14v12h14V17h14v12h14V17h14" fill="none" stroke="#c9a24a" stroke-width="2.5"/>
+<text x="134" y="98" text-anchor="middle" font-size="17" font-weight="700" fill="#2a3145">ESP32-S3</text>
+<rect x="110" y="262" width="48" height="34" rx="5" fill="#b9c0cf"/><rect x="118" y="286" width="32" height="6" rx="3" fill="#2a3145"/>
+<circle id="glow" cx="74" cy="196" r="44" fill="url(#g)" opacity="0"/>
+<rect x="64" y="189" width="20" height="14" rx="3" fill="#5a2b2a" id="led"/><text x="74" y="228" text-anchor="middle" font-size="13" fill="#c8d0e6">GPIO2</text>
+<g id="key" style="cursor:pointer"><rect x="172" y="180" width="38" height="32" rx="4" fill="#8d95a8"/><circle id="cap" cx="191" cy="196" r="10" fill="#141a2a"/><text x="191" y="228" text-anchor="middle" font-size="13" fill="#c8d0e6">BOOT</text></g>
+<g id="chip"><rect x="304" y="78" width="98" height="84" rx="8" fill="#23407f"/><g fill="#c9a24a"><circle cx="314" cy="96" r="4"/><circle cx="314" cy="112" r="4"/><circle cx="314" cy="128" r="4"/><circle cx="314" cy="144" r="4"/></g>
+<rect x="342" y="100" width="40" height="40" rx="4" fill="#e7e9ef"/><circle cx="362" cy="120" r="7" fill="#2a3145"/><text x="353" y="184" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">AHT20</text><text x="353" y="202" text-anchor="middle" font-size="13" fill="currentColor" id="air"></text></g>
+</svg>
+<div id="c_blink"><button type="button" id="hold" disabled>Press the BOOT button</button></div>
+<div id="c_sensor" hidden>
+<label class="sl">Temperature <input type="range" id="r_t" min="-10" max="50" step="0.5" value="21.5" disabled><output id="o_t">21.5 °C</output></label>
+<label class="sl">Humidity <input type="range" id="r_h" min="0" max="100" step="1" value="45" disabled><output id="o_h">45 %</output></label>
+</div>
+<p id="hint"></p>
+</section>
+</div>
+</main>
+<div class="foot"><div class="w">
+<p>Each visitor gets a board of their own. It has no network and no way to the server's files, and everything on it is gone when it is switched off.</p>
+<p>The same program runs on a real board: <a href="https://github.com/akya-dev/AyMON-mini">AyMONmini on GitHub</a>, with its <a href="https://github.com/akya-dev/AyMON-mini/blob/main/docs/03_shell.md">shell commands</a>.</p>
+</div></div>
+<script>
+"use strict";
+var $ = function (i) { return document.getElementById(i); };
+var P = {
+    blink: {
+        hint: "The LED blinks, and each press of the button takes the next speed.",
+        cmds: ["help", "evt.SetValue(\"id('SPEED')/@val\", 1)", "main.g_n", "ls", "cat board.xml", "log"]
+    },
+    sensor: {
+        hint: "The board reads the sensor every 2 seconds. Above 30 °C it lights its LED.",
+        cmds: ["help", "evt.GetValue(\"id('TEMP')/@val\")", "evt.SetValue(\"id('LIMIT')/@val\", 25)", "ls", "sim fault BUS0 dead", "sim fault BUS0 off"]
+    }
+};
+var LIFE = 600, prj = "blink", ws = null, t0 = 0, hist = [], hi = 0;
+
+// ---- the terminal: what the board's shell sends, line by line (textContent only: a visitor's text is never markup)
+var cur = "", col = 0, esc = "";
+function line(s, c) {
+    var L = $("log"), d = document.createElement("div"), m = /^LOG (\d)/.exec(s);
+    if (/^LOG 5 SIM: the command door/.test(s)) return;     // the box's own business
+    if (!c && m) c = m[1] <= 3 ? "e" : m[1] == 4 ? "a" : "l";
+    if (!c && /^error:/.test(s)) c = "e";
+    if (c) d.className = c;
+    d.textContent = s;
+    L.appendChild(d);
+    while (L.childNodes.length > 800) L.removeChild(L.firstChild);
+}
+function feed(s) {
+    var T = $("term"), low = T.scrollHeight - T.scrollTop - T.clientHeight < 60;
+    for (var i = 0; i < s.length; i++) {
+        var c = s[i];
+        if (esc) {                                  // ESC [ .. letter: only "clear to the line's end" matters
+            esc += c;
+            if (esc.length == 2 && c != "[") esc = "";
+            else if (esc.length > 2 && /[A-Za-z]/.test(c)) { if (c == "K") cur = cur.slice(0, col); esc = ""; }
+            else if (esc.length > 12) esc = "";
+        }
+        else if (c == "\x1b") esc = c;
+        else if (c == "\n") { if (cur.trim()) line(cur); cur = ""; col = 0; }
+        else if (c == "\r") col = 0;
+        else if (c == "\b") col = Math.max(0, col - 1);
+        else if (c >= " " || c == "\t") {
+            if (cur.length > 4000) { line(cur); cur = ""; col = 0; }
+            cur = cur.slice(0, col) + c + cur.slice(col + 1); col++;
+        }
+    }
+    $("ps").textContent = cur;
+    if (low) T.scrollTop = T.scrollHeight;
+}
+function send(o) { if (ws && ws.readyState == 1) ws.send(JSON.stringify(o)); }
+function type(s) {
+    if (!ws) return;
+    hist.push(s); hi = hist.length;
+    $("term").scrollTop = $("term").scrollHeight;
+    send({ key: s + "\r" });
+}
+
+// ---- the board: on, off, what it shows
+function on(yes) {
+    ["cmd", "src", "save", "hold", "r_t", "r_h"].forEach(function (i) { $(i).disabled = !yes; });
+    tries();
+    if (!yes) led(0);
+}
+function led(v) { $("glow").setAttribute("opacity", v ? 1 : 0); $("led").setAttribute("fill", v ? "#ff6a4d" : "#5a2b2a"); }
+function shown(v) {
+    if ("LED" in v) led(v.LED);
+    if ("KEY" in v) $("cap").setAttribute("r", v.KEY ? 10 : 7);
+    if ("t" in v || "h" in v) {
+        if ("t" in v && document.activeElement != $("r_t")) $("r_t").value = v.t;
+        if ("h" in v && document.activeElement != $("r_h")) $("r_h").value = v.h;
+        air();
+    }
+}
+function air() {
+    var t = Number($("r_t").value), h = Number($("r_h").value);
+    $("o_t").textContent = t.toFixed(1) + " °C"; $("o_h").textContent = h + " %";
+    $("air").textContent = t.toFixed(1) + " °C  " + h + " %";
+}
+function start() {
+    if (ws) return;
+    $("log").textContent = ""; cur = ""; col = 0; esc = ""; $("ps").textContent = "";
+    $("state").textContent = "Switching on ...";
+    var w = ws = new WebSocket((location.protocol == "https:" ? "wss://" : "ws://") + location.host + "/ws/" + prj);
+    tries();
+    w.onopen = function () { t0 = Date.now(); on(true); if (matchMedia("(pointer: fine)").matches) $("cmd").focus(); };
+    w.onmessage = function (e) {
+        var m = JSON.parse(e.data);
+        if (typeof m.out == "string") feed(m.out);
+        if (m.val) shown(m.val);
+        if (typeof m.src == "string") $("src").value = m.src;
+    };
+    w.onclose = function (e) {
+        if (ws != w) return;
+        ws = null; t0 = 0;
+        if (cur.trim()) line(cur);
+        cur = ""; $("ps").textContent = "";
+        line(e.reason || "The connection to the board was lost.", "a");
+        $("term").scrollTop = $("term").scrollHeight;
+        $("state").textContent = "The board is off.";
+        on(false);
+    };
+}
+function off() { var w = ws; ws = null; t0 = 0; if (w) w.close(); on(false); $("state").textContent = "The board is off."; }
+function tries() {
+    var T = $("try"); T.textContent = "";
+    $("power").textContent = ws ? "Switch the board off" : "Switch the board on";
+    $("power").className = ws ? "" : "go";
+    if (!ws) return;
+    P[prj].cmds.forEach(function (c) {
+        var x = document.createElement("button");
+        x.type = "button"; x.textContent = c; x.onclick = function () { type(c); };
+        T.appendChild(x);
+    });
+}
+function pick(p) {
+    off(); prj = p; hist = []; hi = 0;
+    document.querySelectorAll("#pick [data-p]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.p == p); });
+    ["wires", "chip"].forEach(function (i) { $(i).style.display = p == "sensor" ? "" : "none"; });
+    $("key").style.display = p == "blink" ? "" : "none";
+    $("pic").setAttribute("viewBox", p == "sensor" ? "0 0 420 300" : "-76 0 420 300");
+    $("c_blink").hidden = p != "blink"; $("c_sensor").hidden = p != "sensor";
+    $("hint").textContent = P[p].hint;
+    $("src").value = ""; $("log").textContent = ""; $("ps").textContent = ""; cur = ""; col = 0;
+    $("r_t").value = 21.5; $("r_h").value = 45; air();
+    line("Switch the board on, then type 'help', or any line of script.", "n");
+}
+function tab(sh) {
+    $("t_sh").setAttribute("aria-selected", sh); $("t_src").setAttribute("aria-selected", !sh);
+    $("p_sh").hidden = !sh; $("p_src").hidden = sh;
+}
+document.querySelectorAll("#pick [data-p]").forEach(function (b) { b.onclick = function () { if (b.dataset.p != prj) { pick(b.dataset.p); start(); tab(true); } }; });
+$("power").onclick = function () { if (ws) off(); else { start(); tab(true); } };
+$("t_sh").onclick = function () { tab(true); };
+$("t_src").onclick = function () { tab(false); };
+$("save").onclick = function () { send({ save: $("src").value }); tab(true); type("start"); };
+$("term").onclick = function () { if (!String(getSelection())) $("cmd").focus(); };
+$("cmd").onkeydown = function (e) {
+    var c = $("cmd");
+    if (e.key == "Enter") { type(c.value); c.value = ""; }
+    else if (e.key == "ArrowUp" && hi > 0) { c.value = hist[--hi]; e.preventDefault(); }
+    else if (e.key == "ArrowDown") { hi = Math.min(hist.length, hi + 1); c.value = hist[hi] || ""; e.preventDefault(); }
+};
+var down = false;
+function press(v) { if (v == down) return; down = v; send({ set: ["KEY", v ? 0 : 1] }); }
+["hold", "key"].forEach(function (i) { $(i).addEventListener("pointerdown", function () { if (ws) press(true); }); });
+["pointerup", "pointercancel", "blur"].forEach(function (n) { addEventListener(n, function () { setTimeout(press, 150, false); }); });
+$("hold").onkeydown = function (e) { if ((e.key == " " || e.key == "Enter") && !e.repeat) press(true); };
+$("hold").onkeyup = function () { setTimeout(press, 150, false); };
+["t", "h"].forEach(function (n) {
+    var r = $("r_" + n);
+    r.oninput = function () { air(); clearTimeout(r.w); r.w = setTimeout(function () { send({ set: [n, Number(r.value)] }); }, 80); };
+});
+setInterval(function () {
+    if (!t0) return;
+    var s = Math.max(0, LIFE - Math.round((Date.now() - t0) / 1000));
+    $("state").textContent = "The board is on, " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " left.";
+}, 500);
+$("pins").innerHTML = Array.from({ length: 13 }, function (_, i) { return '<circle cx="36" cy="' + (42 + i * 20) + '" r="4.5"/><circle cx="232" cy="' + (42 + i * 20) + '" r="4.5"/>'; }).join("");
+pick("blink"); on(false);
+</script>
+</body>
+</html>

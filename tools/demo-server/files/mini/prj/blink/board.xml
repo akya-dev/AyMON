@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The board's map: an ESP32-S3 kit with an LED on GPIO2 and its BOOT button on GPIO0.
+     sim = what a PC opens the line on; the board ignores it. -->
+<board id="DEMO_S3">
+	<gpio id="LED" pin="2" dir="out" init="0" sim=""/>
+	<gpio id="KEY" pin="0" dir="in" pull="up" sim=""/>
+</board>
