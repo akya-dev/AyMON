@@ -1,0 +1,17 @@
+[Unit]
+Description=AyMON public demo: the clouds' address ranges, for the visit counter
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/aymon-demo/kit/bin/aymon-demo-clouds
+DynamicUser=yes
+StateDirectory=aymon-demo-clouds
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+MemoryMax=512M
+TimeoutStartSec=5min

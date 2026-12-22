@@ -149,7 +149,7 @@ dt {{ font-size: .875rem; color: var(--mut); }} dd {{ margin: 0; font-weight: 60
 <h2>This server</h2>
 <p>A small machine shared by every visitor. It is here for trying the examples, not as a benchmark; measured figures are in <a href="{GIT}/blob/main/docs/08_In_the_Field.md">In the field</a>.</p>
 <dl>{facts}</dl>
-<p class="small">Visits: one address counts once per page and day, and robots are left out as far as they can be told. No cookies.</p>
+<p class="small">Visits: one address counts once per page and day, and robots and cloud data centres are left out as far as they can be told. No cookies.</p>
 </div></div>
 <script>
 fetch("visits.json", {{ cache: "no-store" }}).then(function (r) {{ return r.json(); }}).then(function (v) {{

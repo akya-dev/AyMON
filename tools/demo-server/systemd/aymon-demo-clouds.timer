@@ -1,0 +1,10 @@
+[Unit]
+Description=AyMON public demo: the clouds' address ranges, once a week
+
+[Timer]
+OnCalendar=weekly
+RandomizedDelaySec=6h
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

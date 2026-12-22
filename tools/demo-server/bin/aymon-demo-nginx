@@ -282,11 +282,15 @@ if [ -z "${NGX_ROOT:-}" ]; then
     # names of this run
     [ -e /var/log/nginx/aymon-visits.log ] || install -o www-data -g adm -m 0640 /dev/null /var/log/nginx/aymon-visits.log
     sed "s/@HOSTS@/${names[*]}/" "$KIT/systemd/aymon-demo-visits.service.in" >/etc/systemd/system/aymon-demo-visits.service
-    install -m 0644 "$KIT/systemd/aymon-demo-visits.timer" /etc/systemd/system/
+    install -m 0644 "$KIT/systemd/aymon-demo-visits.timer" "$KIT"/systemd/aymon-demo-clouds.{service,timer} /etc/systemd/system/
     systemctl daemon-reload
     nginx -t
     systemctl reload nginx 2>/dev/null || systemctl restart nginx
     if [ "$mode" = full ]; then
+        # the clouds' ranges first: without them the counter takes data centres for visitors
+        systemctl enable --now aymon-demo-clouds.timer >/dev/null 2>&1
+        [ -e /var/lib/aymon-demo-clouds/google.txt ] || systemctl start aymon-demo-clouds.service ||
+            note "WARNING: no cloud ranges -- journalctl -u aymon-demo-clouds"
         systemctl start aymon-demo-visits.service || note "WARNING: the visit counter failed -- journalctl -u aymon-demo-visits"
         systemctl enable --now aymon-demo-visits.timer >/dev/null 2>&1
     fi

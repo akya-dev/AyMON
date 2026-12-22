@@ -4,23 +4,51 @@
 Counts the visits of the published pages for the landing page. nginx adds a line of script to
 every page it passes on; a browser that runs it asks for /_visit, and nginx writes that to a log
 of its own (aymon-visits.log: time, status, name, address, browser). A robot that only reads
-HTML never gets there; one that says it is a robot is left out here.
+HTML never gets there; one that says it is a robot, or that calls from a cloud's data centre
+(the lists of aymon-demo-clouds), is left out here.
 
 One visit = one address, one name, one day. Kept: the counts per day and name, no address
 (the addresses go with nginx's own logs, 14 days). Each run counts the days still in the
 newest two log files again, so a run missed or made twice changes nothing.
 """
-import collections, datetime, json, os, re, sys
+import bisect, collections, datetime, functools, glob, ipaddress, json, os, re, sys
 
 LOG = os.environ.get('VISITS_LOG', '/var/log/nginx/aymon-visits.log')
 STATE = os.environ.get('VISITS_STATE', '/var/lib/aymon-demo-visits/days.json')
 OUT = os.environ.get('VISITS_OUT', '/var/www/aymon-demo/visits.json')
+CLOUDS = os.environ.get('CLOUDS_DIR', '/var/lib/aymon-demo-clouds')
 hosts = [h.lower() for h in sys.argv[1:]]
 if not hosts:
     sys.exit(__doc__)
 ROBOT = re.compile(r'bot\b|bot/|crawl|spider|scan|headless|preview|monitor|curl|wget|python|'
                    r'go-http|java/|libwww|phantom|puppeteer|playwright|selenium|lighthouse|https?://', re.I)
 LINE = re.compile(r'(\d{4}-\d\d-\d\d)T[^\t]*\t204\t([^\t]+)\t([0-9a-fA-F.:]+)\t(.*)$')
+
+spans = {4: [], 6: []}                              # the clouds' ranges: (first, last), merged
+for p in glob.glob(os.path.join(CLOUDS, '*.txt')):
+    with open(p, encoding='ascii') as f:
+        for n in map(ipaddress.ip_network, f.read().split()):
+            spans[n.version].append((int(n.network_address), int(n.broadcast_address)))
+if not spans[4]:
+    print(f'no cloud ranges in {CLOUDS}: data centres are counted too', file=sys.stderr)
+for v, s in spans.items():
+    m = []
+    for a, b in sorted(s):
+        if m and a <= m[-1][1] + 1:
+            m[-1][1] = max(b, m[-1][1])
+        else:
+            m.append([a, b])
+    spans[v] = m
+
+@functools.lru_cache(None)
+def in_cloud(addr):
+    try:
+        ip = ipaddress.ip_address(addr)
+    except ValueError:
+        return True                                 # no address, no visit
+    s = spans[ip.version]
+    i = bisect.bisect_right(s, [int(ip), float('inf')]) - 1
+    return i >= 0 and s[i][1] >= int(ip)
 
 def write(path, data):
     with open(path + '.tmp', 'w', encoding='utf-8') as f:
@@ -37,7 +65,7 @@ for p in (LOG + '.1', LOG):
     with f:
         for line in f:
             m = LINE.match(line.rstrip('\n'))
-            if m and m[2].lower() in hosts and len(m[4]) > 20 and not ROBOT.search(m[4]):
+            if m and m[2].lower() in hosts and len(m[4]) > 20 and not ROBOT.search(m[4]) and not in_cloud(m[3]):
                 seen[m[1], m[2].lower()].add(m[3])
 
 try:

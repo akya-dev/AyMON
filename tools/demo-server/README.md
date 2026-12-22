@@ -144,8 +144,9 @@ It also shows how often each page was opened. nginx puts one line of script befo
 every page; a browser that runs it asks for `/_visit`, which nginx answers itself (204) and writes to
 `/var/log/nginx/aymon-visits.log`. `bin/aymon-demo-visits` (a timer, every 5 minutes) turns that into
 `visits.json`: one visit = one address, one page, one day; robots that run no script or say what
-they are do not count. A robot that behaves like a browser does, so read the number as an upper
-bound. No cookie, and no address is kept beyond nginx's own 14 days of logs; the counts per day are
+they are do not count, nor does an address in a big cloud's data centre (`bin/aymon-demo-clouds`
+fetches the ranges Google, Amazon, Azure, Oracle, DigitalOcean and Linode publish, once a week). A
+robot elsewhere that behaves like a browser does count, so read the number as an upper bound. No cookie, and no address is kept beyond nginx's own 14 days of logs; the counts per day are
 in `/var/lib/aymon-demo-visits/days.json`.
 
 ## The host page of PRJEDU_sites
