@@ -28,7 +28,8 @@ OpenSSL 3.5.1
   libcrypto.so.3); it is not shipped here.
 
 =============================================================================
-COMPILED INTO AyDATA (bin/win-x64/AyDATA.dll, bin/linux-x64/libAyDATA.so)
+COMPILED INTO AyDATA (bin/win-x64/AyDATA.dll, libAyDATA.so in
+bin/linux-x64/ and bin/linux-arm64/)
 =============================================================================
 
 mimalloc 2.2.5 -- Microsoft Research
@@ -38,7 +39,8 @@ mimalloc 2.2.5 -- Microsoft Research
   The default allocator behind AyDATA's memory layer, linked statically.
 
 =============================================================================
-COMPILED INTO AyPRO (bin/win-x64/AyPRO.dll, bin/linux-x64/libAyPRO.so)
+COMPILED INTO AyPRO (bin/win-x64/AyPRO.dll, libAyPRO.so in
+bin/linux-x64/ and bin/linux-arm64/)
 =============================================================================
 
 Eclipse Paho MQTT Embedded C -- packet layer
@@ -158,13 +160,14 @@ AyLIB_net (AyLIB_net.dll, libAyLIB_net.so) -- libssh2 1.11.1, miniz 3.0.2
   The module code around them (PRO.smtp, PRO.ftp, PRO.sftp, CON.ssh,
   FILE.*) is AKYA's own.
 
-AyLIB_Python (AyLIB_Python.dll, libAyLIB_Python.so) -- pybind11 2.10.2
+AyLIB_Python311, AyLIB_Python313 (AyLIB_Python311.dll / 313.dll,
+  libAyLIB_Python311.so / 313.so) -- pybind11 2.10.2
   Copyright (c) 2016 Wenzel Jakob. BSD 3-Clause licence.
   https://github.com/pybind/pybind11
   licenses/pybind11-BSD-3-Clause.txt
-  Header-only, compiled in. Python itself is NOT shipped: the module loads
-  the 64-bit Python 3.11 installed on the machine, which comes with its own
-  licence (PSF License Agreement, https://docs.python.org/3/license.html).
+  Header-only, compiled in. Python itself is NOT shipped: each module
+  loads the 64-bit Python of its version, 3.11 or 3.13, installed on the
+  machine, which comes with its own licence (PSF License Agreement, https://docs.python.org/3/license.html).
 
 =============================================================================
 SYSTEM COMPONENTS (not redistributed here)
@@ -178,7 +181,7 @@ odbc32, setupapi, and the Media Foundation libraries mfplat, mf and
 mfreadwrite).
 
 Linux: glibc 2.34 or newer, OpenSSL 3 (libssl.so.3, libcrypto.so.3) and,
-when used, unixODBC and Python 3.11, all from the distribution.
+when used, unixODBC and Python 3.11 or 3.13, all from the distribution.
 
 None of these is shipped in this repository; they come from the operating
 system and its packages.
