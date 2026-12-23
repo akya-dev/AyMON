@@ -136,6 +136,11 @@ log says when each ends. Every refusal says why (`e.message` in a `try`).
 first, then the root's own number. `root_hold="1"` keeps a root out of the process — not loaded, not
 counted — over restarts too; `HOST.set('ACME', 'root_hold', 0)` brings it in.
 
+**A root's own TLS certificate** at the shared door, given by the host (from engine 4.4.6.934):
+`root_cert="%PRJ%/certs/acme"` names a directory with `fullchain.pem` and `privkey.pem`, or one PEM
+file with both. It answers for the names it was made for; the root never sees the key. A renewed file
+is taken by itself, without a restart.
+
 **A support account:** a user in a root's `<auth>` with `usr_exp="2026-11-20T18:00:00+03:00"` works
 until then; a session logged in with it is closed at that moment and its tokens die with it.
 
@@ -163,6 +168,11 @@ project process lets a root do, a tenant process lets it do only when the host s
 | `root_cap="modbus,mqtt,http"` | the protocols and connection types the root may make (`*` = all). Plain network transports need nothing; `CON.ser` needs `serial`, `CON.sql` `sql`, `CON.gpio` `gpio`, a plug-in its own name. **None = network transports only.** The same list opens the module scripts: `FILE.*` needs `file`, `IMG.*` / `CAM.*` `vision` |
 | `root_egress="plc.acme.com:502, 203.0.113.0/24"` | where the root's client connections may go, judged on the resolved address at every dial. **Required** (none = no client connection), and a *name* never leads into the host's internal network (loopback, private, link-local): the host writes an internal address itself to mean it |
 | `root_scr_max="2000000"` | the steps (loop turns and calls) one script call may take; a `while (true)` ends with a script error instead of holding a thread. Absent = 1 000 000 |
+| `root_scr_mem="16M"` | what one script call may hold in memory (from engine 4.4.6.937, like the four below). Absent = 64 MB |
+| `root_scr_ms="5000"` | how long one script call may take, waiting included. Absent = 30 000 ms |
+| `root_scr_fnc="Time,ALM,-Time.SleepMs"` | the engine functions the root's scripts may use: a scope, one function, or `-` to take one away. Absent = no list |
+| `root_max_log="100,1000"` | log lines its scripts may write a second, and at once. This is also the value when absent |
+| `root_max_rec="200,2000"` | records it may make a second, and at once. This is also the value when absent |
 
 And without asking:
 

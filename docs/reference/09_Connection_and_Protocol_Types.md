@@ -182,11 +182,16 @@ TCP with TLS from the first byte. The same fields as [CON.tcp](#contcp), and:
 |---|---|---|
 | `con_ssl_cert`, `con_ssl_key` | | PEM files; a listener needs both. `%DB%`, `%PRJ%` are expanded |
 | `con_ssl_pwd` | | the key's passphrase |
-| `con_ssl_cacert` | | a CA file to verify the peer against |
-| `con_ssl_verify` | client: verify, listener: do not ask | `0` = a client does not check the server's certificate (a WARN line says so); on a listener `1` asks the client for one, `3` refuses a client without one |
+| `con_ssl_cacert` | | a CA file to verify the peer against. On a listener it names the **only** CAs that vouch for a client (from engine 4.4.6.938; before, the system's store and the server's own chain did too) |
+| `con_ssl_verify` | client: verify, listener: do not ask | `0` = a client does not check the server's certificate (a WARN line says so); on a listener `1` asks the client for one (none given: it comes in; one that is given must be good), `3` refuses a client without one |
+| `con_ssl_pin` | 0 | listener, from 4.4.6.938: `1` = a certificate no CA vouches for is taken too, known by its fingerprint. Alone it means `con_ssl_verify="1"` |
+| `con_ssl_acl` | | listener, from 4.4.6.938: who may come in, a list (`,` or `;`) of certificate codes, SHA-256 fingerprints and `cn:NAME` (`cn:` counts only when `con_ssl_cacert` vouches). A certificate is then required |
 
 TLS 1.2 is the oldest version accepted. A client checks the server against the system's trust
-store unless `con_ssl_cacert` or `con_ssl_verify="0"` says otherwise.
+store unless `con_ssl_cacert` or `con_ssl_verify="0"` says otherwise. A listener with
+`con_ssl_verify` needs `con_ssl_cacert`, `con_ssl_pin` or `con_ssl_acl` beside it: without one of
+them nobody is vouched for, every client certificate is refused, and an `ERROR` line at the start
+says so. See [A client known by its certificate](../06_Access_and_Safety.md#a-client-known-by-its-certificate).
 
 ```xml
 <con id="CN_TLS" xdb_fnc="[CON.tls,PRO.http]" con_host="127.0.0.1" con_port="47815" con_mod="SERVER"

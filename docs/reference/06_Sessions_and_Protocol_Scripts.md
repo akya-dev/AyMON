@@ -1418,6 +1418,29 @@ nothing.
 Clears lock-out entries: one user, every entry of an address, or all. Needs Admin (7);
 below it answers 0. Writes `AUTH(XDB/A_MAIN): unlock 'opr' by role 9, 1 entries cleared`.
 
+### AUTH.crt_make
+
+`AUTH.crt_make(cert, key[, cn])` → `{code, fp, cn, made}` (from engine 4.4.6.938)
+
+This engine's own identity: a key and a self-signed certificate, written to the two files at the
+first call (`made` 1) and read from them later (`made` 0). It never overwrites a file, and throws
+when it cannot write. The directory must exist. Engineer (6) or above.
+
+```js
+AUTH.crt_make("%PRJ%/id/box.pem", "%PRJ%/id/box.key", "BOX 17")
+// {"code":"B408-V7DX-AQD7-6H7J","fp":"59008d9d..","cn":"BOX 17","made":1}
+```
+
+A `<con>` presents it with `con_ssl_cert` and `con_ssl_key`; the other side lets it in by its code
+([A client known by its certificate](../06_Access_and_Safety.md#a-client-known-by-its-certificate)).
+
+### AUTH.crt_code
+
+`AUTH.crt_code(text)` → the code written properly, or `""` (from engine 4.4.6.938)
+
+Takes a code typed loosely or a SHA-256 fingerprint. The last character is a check character, so a
+mistyped code answers `""`: `AUTH.crt_code("b408-v7dx-aqd7-6h7j")` → `"B408-V7DX-AQD7-6H7J"`.
+
 ---
 
 ## LDAP_CON

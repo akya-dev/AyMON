@@ -193,6 +193,36 @@ TLS lives on the **listener**:
   `con_ssl_cacert`. There, `con_ssl_verify="0"` turns the check off: the link is
   still encrypted, but to anyone. Make it a deliberate decision
 
+### A client known by its certificate
+
+From engine 4.4.6.938 a listener can also decide who a client is by the client's own certificate
+(mutual TLS):
+
+```xml
+<con id="CN_REP" xdb_fnc="[CON.tls,PRO.rep]" con_mod="SERVER" con_ssl_cert=".." con_ssl_key=".."
+     con_ssl_cacert="%DB%/cert/plant_ca.pem" con_ssl_acl="cn:NODE2, cn:NODE3" ... />
+```
+
+* `con_ssl_verify="1"` asks for a certificate and lets a client without one in, `"3"` requires one
+* `con_ssl_cacert` names the only CAs that vouch for a client. Before 938 the system's store and the
+  server's own chain vouched too: a listener that already had `con_ssl_verify="1"` needs it now
+* `con_ssl_acl` lists who may come in; `con_ssl_pin="1"` takes a self-signed certificate, known by
+  its fingerprint
+* a certificate's **code** is its SHA-256 in short, such as `B408-V7DX-AQD7-6H7J`. It is no secret:
+  only the owner of the key can use it. A refused client leaves one `ALERT` line with its code
+
+A user can be tied to a certificate, with a password or without one:
+
+```xml
+<usr usr_id="box1"  usr_role="3" usr_crt="B408-V7DX-AQD7-6H7J"/>             <!-- the certificate is enough -->
+<usr usr_id="admin" usr_role="7" usr_pwd=".." usr_crt="cn:ADMIN NOTEBOOK"/>  <!-- both are needed -->
+```
+
+A script reads who came as `ses.crt_code`, `ses.crt_fp`, `ses.crt_cn` and `ses.crt_ca` (1 = a CA in
+`con_ssl_cacert` vouches), and a device makes its own certificate with
+[`AUTH.crt_make`](reference/06_Sessions_and_Protocol_Scripts.md#authcrt_make). There is no revocation
+list: take a certificate back by removing its code or its name.
+
 **The certificates in `PRJEDU_web` and `PRJEDU_telnet` are public.** Their
 private keys are in this repository for anyone to read, so that https works
 with nothing installed. They are self-signed for `localhost` / `127.0.0.1`, the

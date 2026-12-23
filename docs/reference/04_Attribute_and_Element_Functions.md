@@ -1161,6 +1161,29 @@ dmp(2, 3)
 
 The arguments appear under `local`.
 
+### SCR.check
+
+`SCR.check(text[, list])` → `{ok, err, refused}` (from engine 4.4.6.937)
+
+Compiles a script's text without running it: what an editor asks before it saves.
+
+```js
+SCR.check("function f() { return 1; }")        // {"ok":1,"err":"","refused":[]}
+SCR.check("function f() { return 1 +; }")
+// {"ok":0,"err":"line 1, column 26: unexpected character >>> ; ","refused":[]}
+```
+
+`list` says which of the engine's functions the text may use: `Time` a whole scope, `Time.now` one
+function, a leading `-` takes away. Each call outside it is in `refused`, and `ok` is 0:
+
+```js
+SCR.check("function f() {\n  Time.SleepMs(5);\n  return Math.abs(-1);\n}", "Time,ALM,-Time.SleepMs")
+// {"ok":0,"err":"","refused":[{"name":"Time.SleepMs","line":2,"col":3}]}
+```
+
+Without a list the text is judged by the list of the caller's own root (`root_scr_fnc`,
+[Several projects in one engine](../15_Many_Projects_One_Engine.md#a-tenant-process)).
+
 ### SCR.test
 
 `SCR.test()` → text

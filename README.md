@@ -26,8 +26,8 @@ also a [simulated ESP32 board](https://mini.demo.aymon.ca/) you can type to.
   systems: one of them follows more than 1 800 devices and 270 000 points on
   three nodes. See
   [In the field](docs/08_In_the_Field.md).
-- **Small.** One executable and a few libraries: 3.6 MB for the core on
-  Windows, 7.8 MB with every optional module. See
+- **Small.** One executable and a few libraries: 4.3 MB for the core on
+  Windows, 9.2 MB with every optional module. See
   [what the engine is made of](#what-the-engine-is-made-of).
 - **Free to run.** The FREE edition never expires and allows production use
   within 5 documents, 8 connections, 8 devices and 4 logged-in users.
@@ -261,36 +261,37 @@ with Ctrl-C.
 ## What the engine is made of
 
 `bin/` holds the whole engine: one executable and a few libraries. The core,
-`AyXDB`, `AyDATA` and `AyPRO`, is 3.6 MB on Windows and 5.5 MB on Linux; with
-every optional module it is 7.8 MB on Windows and 11.6 MB on Linux. A module is
+`AyXDB`, `AyDATA` and `AyPRO`, is 4.3 MB on Windows and 6.6 MB on Linux; with
+every optional module it is 9.2 MB on Windows and 13.8 MB on Linux. A module is
 loaded only when a project uses it.
 
 | File | What it is | Windows x64 | Linux x64 | Lines of code |
 |---|---|---:|---:|---:|
-| `AyXDB` (`.exe`) | the process: loads the engine, runs the console | 59 KB | 109 KB | 1 228 |
-| `AyDATA` | values and types, the XML document tree with its XPath, JSON | 830 KB | 1.05 MB | 28 836 |
-| `AyPRO` | the engine: events, threads and queues, connections and protocols, scripting, SQL, cluster and replication, several projects in one process | 2.75 MB | 4.37 MB | 115 827 |
+| `AyXDB` (`.exe`) | the process: loads the engine, runs the console | 90 KB | 145 KB | 1 563 |
+| `AyDATA` | values and types, the XML document tree with its XPath, JSON | 923 KB | 1.17 MB | 32 923 |
+| `AyPRO` | the engine: events, threads and queues, connections and protocols, scripting, SQL, cluster and replication, several projects in one process | 3.25 MB | 5.28 MB | 132 780 |
 | | shared by `AyXDB` and `AyPRO`: the log, utilities, the thread base | | | 3 603 |
-| `AyLIB_net` | mail, FTP and SFTP, file and ZIP functions | 345 KB | 594 KB | 4 056 |
-| `AyLIB_vision` | cameras and image functions | 484 KB | 835 KB | 8 968 |
-| `AyLIB_hw` | a board's GPIO, PWM, I²C and SPI | 120 KB | 273 KB | 3 753 |
+| `AyLIB_net` | mail, FTP and SFTP, file and ZIP functions | 345 KB | 598 KB | 4 069 |
+| `AyLIB_vision` | cameras and image functions | 487 KB | 839 KB | 9 036 |
+| `AyLIB_hw` | a board's GPIO, PWM, I²C and SPI | 195 KB | 393 KB | 6 567 |
 | `AyLIB_Python311` / `313` | Python scripts, one module per Python version | 311 / 317 KB | 523 / 515 KB | 2 246 |
 | `AyLIB_sec` | sealed secrets: passwords and keys kept as tokens in the files, opened only where they are used | 75 KB | 99 KB | 873 |
-| `AyLIB_host` | the host of several projects in one process: start, stop, add, remove, back up and update a project | 519 KB | 680 KB | 4 555 |
+| `AyLIB_host` | the host of several projects in one process: start, stop, add, remove, back up and update a project | 897 KB | 1.19 MB | 7 280 |
 | `AyLIB_opc` | the OPC UA client | 226 KB | 284 KB | 8 928 |
 | `AyLIB_xql` | XDB SQL: the documents asked with SQL, and the statements of PostgreSQL clients | 460 KB | 638 KB | 5 716 |
 | `AyLIB_mcp` | the MCP server: AI assistants read and, when allowed, write the plant over the Model Context Protocol | 145 KB | 158 KB | 3 060 |
+| `AyLIB_fleet` | a fleet of RTUs: adopted into a station document, merged, retired, given logins | 322 KB | 473 KB | 2 926 |
 | `AyPRO_sqlite` | the embedded SQLite database | 1.05 MB | 1.42 MB | 562 |
 | `AyPRO_odbc` | other databases, over ODBC | 25 KB | 36 KB | 927 |
 | `AyPRO_pgsql` | PostgreSQL without ODBC, over libpq | 33 KB | 48 KB | 1 115 |
-| `AyPRO_hid` | USB HID devices | 20 KB | – | 244 |
-| | the interfaces of the modules and plug-ins, and the update rules `AyLIB_host` shares with AySVC | | | 1 756 |
-| **All** | | **7.77 MB** | **11.63 MB** | **196 253** |
+| `AyPRO_hid` | USB HID devices | 22 KB | – | 275 |
+| | the interfaces of the modules and plug-ins, and the update rules `AyLIB_host` shares with AySVC | | | 1 919 |
+| **All** | | **9.17 MB** | **13.81 MB** | **226 368** |
 
 On Windows the files are `.dll`, on Linux `lib….so`. The 64-bit ARM build is a
-little smaller: 5.0 MB for the core, 11.0 MB in all.
+little smaller: 6.0 MB for the core, 12.8 MB in all.
 
-Lines of code are AyMON's own C++, counted from the build projects of the 4.4.4
+Lines of code are AyMON's own C++, counted from the build projects of the 4.4.6
 sources, without blank and comment-only lines. They leave out the third-party
 code compiled into some modules (SQLite in `AyPRO_sqlite`, libssh2 and miniz in
 `AyLIB_net`, stb in `AyLIB_vision`, HIDAPI in `AyPRO_hid`, libpq's headers in

@@ -171,5 +171,6 @@ The practical consequence for you: **a new licence file means a restart.**
 | A device never polls, others do | the device limit reached (`max_ses`, shown as `dev`); devices are first come, first served |
 | `REJECTED` | The file was edited, so its signature no longer holds. FREE applies |
 | `-- licence still holds, N tolerance day(s) left` | The machine differs from the one it was issued for: 30 days' tolerance, then `tolerance used up` and FREE |
+| `only the disk and processor ids match, computers of one model share them` | From engine 4.4.6.942 a licence bound to a machine wants two of its four ids, and one of them must be the system's own id or the network card's. Ask for a licence with this machine's `LIC: host ids` line |
 | `the licence is for another project` | A licence bound to other directories: this is the `PRJEDU_*` file in a real project |
 | Everything runs but `LIC:` says FREE | No file was found — the line names the path it tried and, for `-lic:` or `AYMON_LIC`, which one |
