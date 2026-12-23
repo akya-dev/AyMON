@@ -10,10 +10,11 @@ PART A -- THE EXAMPLE PROJECTS
 =============================================================================
 
 Covered: everything in this repository EXCEPT bin/ and licenses/ -- that is,
-the PRJEDU_* / PRJDEV_* / PRJPER_* directories (their XML configuration,
-scripts, web pages and README files), docs/, tools/, .github/, and the
-top-level README.md, SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md,
-.gitignore and .gitattributes (together, the "Example Projects").
+the PRJEDU_* / PRJDEV_* / PRJPER_* / PRJHW_* directories (their XML
+configuration, scripts, web pages and README files), docs/, tools/,
+.github/, and the top-level README.md, SECURITY.md, CONTRIBUTING.md,
+CODE_OF_CONDUCT.md, .gitignore and .gitattributes (together, the
+"Example Projects").
 licenses/ holds third-party licence texts, each under its own terms.
 
 These files exist to be copied. Permission is hereby granted by the copyright
@@ -59,8 +60,8 @@ following:
 PART B -- THE ENGINE IN bin/
 =============================================================================
 
-Covered: every file in bin/ -- bin/win-x64/, bin/linux-x64/ and bin/lic/
-(together, the "Engine").
+Covered: every file in bin/ -- bin/win-x64/, bin/linux-x64/,
+bin/linux-arm64/ and bin/lic/ (together, the "Engine").
 
 The Engine is NOT open source and is NOT covered by Part A. It is supplied
 here so that the Example Projects, and projects of your own, can be run
@@ -81,7 +82,8 @@ WHAT YOU MAY DO
      a project before it is put into service -- never for production use.
      The Engine accepts that file only for project directories named
      PRJEDU* or PRJDEV*; that is a technical measure, and the condition is
-     this paragraph. (The PRJPER_* examples run on the FREE edition.)
+     this paragraph. (The PRJPER_* and PRJHW_* examples run on
+     the FREE edition.)
 
   d. Anything beyond the FREE edition's limits -- more documents,
      connections, devices or users, the licensed features, or the education
@@ -116,10 +118,10 @@ COMPONENT TERMS
   libcrypto-3-x64.dll (Windows only; on Linux the Engine uses the system's
                       OpenSSL 3.)
 
-  AyLIB_Python        Loads only beside a 64-bit Python 3.11 that you
-                      install yourself (PRJEDU_gauge, PRJEDU_pycall). Python
-                      is not supplied here and is used under its own
-                      licence.
+  AyLIB_Python311     Each loads only beside the 64-bit Python of its
+  AyLIB_Python313     version, 3.11 or 3.13, that you install yourself
+                      (PRJEDU_gauge, PRJEDU_pycall). Python is not supplied
+                      here and is used under its own licence.
 
   bin/lic/AyMON.lic   A signed AKYA licence file. It is data, not software;
                       see paragraph c.
