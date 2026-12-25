@@ -124,8 +124,8 @@ A visitor writes four numbers (NOISE, METHOD, PATH, SIZE), never code.
 applies them again — `bin/aymon-demo-overlay`):
 
 1. **Session lists.** Most pages' live connection has `con_ses="4"`: measured, the fifth
-   page open at the same time gets 502 and no values (`Session list is full (4)` in the
-   log). Every listener of PRO.http / PRO.mqtt / PRO.rest on this machine gets at least
+   page open at the same time got 502 and no values (`Session list is full (4)` in the
+   log; from engine 4.4.6.920 it waits `con_tmo` for a slot first). Every listener of PRO.http / PRO.mqtt / PRO.rest on this machine gets at least
    `LIVE_SESSIONS` (32); nginx holds one address to 4 live connections per example.
 2. **Names.** `PRJEDU_sites`' roots answer to `acme.$DEMO_DOMAIN` / `beta.$DEMO_DOMAIN`
    besides `acme.localhost` / `beta.localhost` (`root_host` is a list).

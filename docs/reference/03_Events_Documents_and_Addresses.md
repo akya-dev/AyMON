@@ -925,7 +925,7 @@ The node members:
 | `n.selectSingleNode(xpath)` | The first match |
 | `n.getElementById(id)`, `n.getElementsByTagName(tag)` | Look-ups (`'*'` for every tag) |
 | `doc.createElement(tag)`, `doc.createTextNode(text)` | A new detached node |
-| `n.appendChild(c)`, `n.insertBefore(c, before)`, `n.removeChild(c)` | Tree changes; each gives back the node |
+| `n.appendChild(c)`, `n.insertBefore(c, before)`, `n.removeChild(c)` | Tree changes; each gives back the node. `c` must hang nowhere: one still in a tree stays where it is, with no word, so take it out first. A document is refused with an error from engine 4.4.6.943: take its root element |
 | `doc.save(file)`, `doc.load(file)`, `doc.loadXml(text)` | `true` / `false` |
 
 `n.attributes` and `x.help` give `undefined`.

@@ -166,7 +166,7 @@ project process lets a root do, a tenant process lets it do only when the host s
 | On the root's `<doc>` | Means |
 |---|---|
 | `root_cap="modbus,mqtt,http"` | the protocols and connection types the root may make (`*` = all). Plain network transports need nothing; `CON.ser` needs `serial`, `CON.sql` `sql`, `CON.gpio` `gpio`, a plug-in its own name. **None = network transports only.** The same list opens the module scripts: `FILE.*` needs `file`, `IMG.*` / `CAM.*` `vision` |
-| `root_egress="plc.acme.com:502, 203.0.113.0/24"` | where the root's client connections may go, judged on the resolved address at every dial. **Required** (none = no client connection), and a *name* never leads into the host's internal network (loopback, private, link-local): the host writes an internal address itself to mean it |
+| `root_egress="plc.acme.com:502, 203.0.113.0/24"` | where the root's client connections may go, judged on the resolved address at every dial; from engine 4.4.6.931 its SQL servers, SFTP and `CON.ssh`, cameras and LDAP too. **Required** (none = no client connection), and a *name* never leads into the host's internal network (loopback, private, link-local): the host writes an internal address itself to mean it |
 | `root_scr_max="2000000"` | the steps (loop turns and calls) one script call may take; a `while (true)` ends with a script error instead of holding a thread. Absent = 1 000 000 |
 | `root_scr_mem="16M"` | what one script call may hold in memory (from engine 4.4.6.937, like the four below). Absent = 64 MB |
 | `root_scr_ms="5000"` | how long one script call may take, waiting included. Absent = 30 000 ms |

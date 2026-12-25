@@ -57,7 +57,7 @@ with `con_ses` > 0, for that device's own session; a `<dev>` that leaves one out
 | `con_mod` | — | | `SERVER` / `LISTEN` / `1`, `CLIENT` / `CONNECT` / `2`, `SRVCLI` / `3` |
 | `con_host` | | text | where to dial or listen. At most 255 characters (a SQL connection string included); `#CN_X` = take over another listener's sessions ([#link](#link)) |
 | `con_port` | | text | the port (a COM port, a path for `#link`). At most 63 characters |
-| `con_ses` | 0 | count | sessions. **A TCP listener needs it above 0**; when it is full a new peer is refused (`Session list is full`). On a client, `con_ses` > 0 gives every `<dev>` its own session. On a SQL connection, the number of database links. Read once at start |
+| `con_ses` | 0 | count | sessions. **A TCP listener needs it above 0**; when it is full a new peer waits up to `con_tmo` for a slot and is closed after that (`session list is full`; before engine 4.4.6.920 it was closed at once). On a client, `con_ses` > 0 gives every `<dev>` its own session. On a SQL connection, the number of database links. Read once at start |
 | `con_tmo` | 0 = 1 s | s | how long a dial may take (*per device*) |
 | `con_rct` | 0 = at once | s | pause before dialling again after a failure; also the longest pause of a device that stopped answering (10 s when 0) (*per device*) |
 | `con_comdly` | 0 | s | pause between connecting and the first exchange (*per device*) |
@@ -151,7 +151,8 @@ telnet, OPC UA, PRO.raw.
 ```
 
 *Measured:* a peer that sends `hello raw\n` gets the script's `echo:hello raw\n` back. A third
-peer on a `con_ses="2"` listener is refused at once with `add_session: Session list is full`;
+peer on a `con_ses="2"` listener waits up to `con_tmo` for one of the two to leave (`session list is full`)
+and is closed after that;
 a slot comes free only once the engine has noticed its peer left, so leave room.
 Examples: [PRJEDU_modbus](../../examples/protocols/PRJEDU_modbus/),
 [PRJPER_adsb](../../examples/hobby/PRJPER_adsb/).
