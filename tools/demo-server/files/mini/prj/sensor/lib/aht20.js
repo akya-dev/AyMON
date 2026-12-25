@@ -6,14 +6,15 @@
 //   100 kHz or 400 kHz.
 // Use: a generic driver -- every function takes the bus first and the chip's address second, so the same file serves
 //   - main.js on an AyMONmini board or on AyMON (a Pi):  var b = I2C.open(..); aht.read(b, 0x38, v)
-//   - a PRO.raw hook on AyMON:                         aht.read(exc, exc.unit, v)
+//   - a PRO.raw hook, on a board or on AyMON:             aht.read(exc, exc.unit, v)
 // XML: main.xml loads it as a module, <script id="aht" xdb_fnc="[SCR.prs]" src="%DB%/lib/aht20.js" language="JScript"/>.
-//   On AyMON a hook can feed points: <con xdb_fnc="[CON.i2c,PRO.raw]" con_host="/dev/i2c-1"> <dev pro_adr="0x38">
+//   A PRO.raw hook feeds points by itself: <con xdb_fnc="[CON.i2c,PRO.raw]" con_host="sda=8,scl=9"> on a board
+//   (con_host="/dev/i2c-1" on a Pi) <dev pro_adr="0x38">
 //   <bi pro_onpol="main.aht_pol(evt, exc);" pro_typ="0xD418"> + <io pro_adr="0"> (t) <io pro_adr="1"> (h); the hook
 //   calls aht.begin once, then aht.read(exc, exc.unit, v) and exc.result([v.t, v.h]).
 // Source: AHT20 datasheet (Aosong, V1.1): status bits, commands 0xBE / 0xAC / 0xBA, the conversion, CRC-8 0x31.
 // Status:  tested-on-model
-// Tested:  2026-12-15, AyMONmini 4.4.6 (build 905), chip model in AyMONmini's PC simulator
+// Tested:  2026-12-25, AyMONmini 4.4.6.953, chip model in AyMONmini's PC simulator
 //
 //   aht.begin(b, a, v)       reads the status; sends the calibration command when the chip asks for it -> 1, or 0 (b.err)
 //   aht.read(b, a, v[, ms])  one measurement, waits up to ms (150) -> 1 with v.t (degrees C) and v.h (%RH), or 0 (b.err)
