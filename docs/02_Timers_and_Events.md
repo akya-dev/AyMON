@@ -62,6 +62,13 @@ a device, a database or runs a script of consequence wants at least one worker.
 `PRJEDU_101` uses `0`; `PRJEDU_sqlite` uses `1`, because it writes to a
 database.
 
+**With workers, a callback waits only while every worker is busy**: one that runs dry
+takes what waits behind a busy one (before 4.4.6.953 it could wait behind a slow script
+with another worker idle). One element's callbacks run in the order they came, never two
+at once; between elements there is no order when `thr_wrk` is above 1. A device that does
+not answer holds one worker for each of its blocks, up to `pro_tmo` each. Give a pool one
+worker more than the slow jobs you expect at the same time.
+
 ## Which thread does an element belong to?
 
 | You write | The timer lives on |
@@ -133,6 +140,12 @@ matters, not the interval. The boundaries are **local time** (engine 4.3.4.618
 and later), and a daylight-saving change moves the timer with the clock.
 `evt_dly` is kept at every firing, so `evt_syn="60" evt_dly="15"` is quarter
 past every minute.
+
+With a boundary, `evt_dly` is a phase from the first firing on, not a wait after the
+start: `evt_per="86400" evt_syn="86400" evt_dly="43200"` is daily at noon, and an engine
+started at 10:00 runs it that same day. Before 4.4.6.953 it first ran the next day. And
+on the night the clocks go back a ten-minute timer goes on every ten minutes; an older
+engine left it silent for 70.
 
 Whose local time? The examples leave it to the machine: that midnight is the
 machine's, and the first lines of the log name the zone

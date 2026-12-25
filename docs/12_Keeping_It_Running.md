@@ -152,6 +152,7 @@ that works is quiet: `xdb_log="7"` on the `<con>` shows every `M-Q` and `M-R` ([
 | Whether something was refused | `ALERT` (a write `xdb_acl` refused), `ERROR` lines naming an element |
 | A `<con>` that never came up | `NOT STARTED`, or `have pro_con="X" -- that <con> was not created` at the start of the document |
 | A function name that is wrong | `CallScopeFunction: ... function 'X' not found` (before 4.3.4.647, `fonksiyonu bulunamadı`). **It stops the rest of that `xdb_fnc` list**, so every connection after it is missing too: read the first such line, not the last |
+| A misspelt attribute or class | `the engine has no attribute 'X' -- did you mean 'Y'?` at the start of the document (engine 4.4.6.953); `AyXDB -check` lists them all ([The element tree](01_The_Element_Tree.md#a-name-the-engine-does-not-know)) |
 | Memory | `AyXDB.Listen: Memory usage: <peak>K (now <set>K, private <private>K)`, once a minute |
 | A blob that stayed | `Clear: Done (blobs alive: N)` after a clean stop; 0 is right |
 

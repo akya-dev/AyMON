@@ -57,6 +57,9 @@ When an application is to move to another version:
    answers one line of JSON. If that line shows problems, AySVC compares it with the running version's own dry
    run: only what the new version adds refuses the switch. A fault the project already had does not block an
    upgrade. A version that would add one is refused, and the application never stopped.
+   From engine 4.4.6.953 the line also counts the project's
+   [misspelt names](01_The_Element_Tree.md#a-name-the-engine-does-not-know) (`atr_unknown`, `cls_missing`,
+   `chn_missing` ..): `ok` is then 0 and the exit code 6, but they refuse no version.
 2. **Switch.** The application stops and starts on the new version.
 3. **Probation.** The engine writes a **ready file** once the project is up (`AYMON_READY`: the version, the pid,
    and how many elements were skipped for a missing plug-in or refused by the licence). Within a time limit

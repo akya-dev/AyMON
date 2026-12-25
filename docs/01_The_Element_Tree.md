@@ -254,7 +254,44 @@ lines usually mean an addressing problem or two masters on one line.
 | A write leaves `pro` as it was | That is `PRO.out`: it comes back with the next read. Nothing reads this point back? `PRO.outc` |
 | Values drop to `0` when the line dies | Not expected — the last value should stay. Keep the log |
 | The same `ERROR` once and then silence | A poll refused for its configuration says so once, then every 10 minutes with a count |
+| A limit, a scale or a timeout does nothing | A misspelt name: `the engine has no attribute` at the start of the log, next section |
 | A device is in alarm and you want to know why | `ALM.devsta` writes the reason: `12_Keeping_It_Running` |
+
+## A name the engine does not know
+
+An attribute is whatever you write: the engine reads the names it knows and never
+looks at the others. From engine 4.4.6.953 the start names a slip, in the log of the
+document it stands in (before, `val_alm_onlhi_alrm="30"` gave no alarm and no line):
+
+```
+|ERROR | EDU/S00:XDB.config: #EDU/S00.ALARM: the engine has no attribute 'val_alm_onlhi_alrm' -- did you mean 'val_alm_onlhi_alm'? (1 element(s))
+```
+
+A class (`xdb_cls`) that is not in the document is named the same way. The project runs
+on as before: the line is all that happens. It comes once, however many elements carry
+the name, and a start writes at most 20 of them. To see them all before anything runs:
+
+```
+AyXDB.exe -check C:\plants\north\db\AyXDB.xml
+```
+
+This loads the project and starts nothing. It also looks up what the values name: the
+functions of a chain, the function a hook calls, the thread of `evt_thr`, the connection
+of `pro_con`.
+
+```
+CHECK: #EDU/S00.T_BAD: there is no <thr> or <con> 'TH_MIAN' in the document (evt_thr) -- did you mean 'TH_MAIN'? (1 element(s))
+CHECK: #EDU/S00.T_BAD: evt_fnc: script 'main' has no function 'read_sensr' -- did you mean 'read_sensor'? (1 element(s))
+CHECK: #EDU/S00.V_NAME: val_fnc: 'ALM.onlvl' is only a name, nothing is called -- write [ALM.onlvl] (1 element(s))
+```
+
+Its last line is one JSON object with the counts. Exit code 0 says nothing was found, 6
+that something was.
+
+**Your own names are yours.** `dev_loc` or `alm_grp` is not reported, nor is a name that
+one of the project's scripts mentions. One that begins like the engine's (`pro_batch`) and
+that only a page or another program reads is reported: give it a type
+(`pro_batch_typ="0x1308"`), or write its name into a comment of a script.
 
 ## Where next
 

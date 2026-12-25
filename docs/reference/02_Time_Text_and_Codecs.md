@@ -919,8 +919,8 @@ code (what happened). Constants and four functions to take a code apart.
 
 The values print in hex (`RES.OKY` is `0x00000000`). What each hook expects back is
 with the hook in [Sessions and protocol scripts](06_Sessions_and_Protocol_Scripts.md):
-for `pro_onparse` it is `RES.OKY` or `RES.INF_SUB_CONTINUE`, for `pro_onaccept`
-`RES.OKY` keeps the connection and an error closes it.
+for `pro_onparse` it is `RES.OKY`, `RES.INF_SUB_CONTINUE`, or an error that refuses the
+answer; for `pro_onaccept` `RES.OKY` keeps the connection and an error closes it.
 
 The comparison codes are what the engine's own comparisons answer; a script meets them
 only when it takes a code apart.

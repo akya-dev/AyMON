@@ -88,6 +88,19 @@ type, which is how a control engine keeps a 16-bit register 16 bits wide.
 value being written is `evt.valn`. This example does not get bitten by it
 because it produces its own values, but the first `val_fnc` you write will.
 
+## Break it on purpose
+
+Write `val_alm_onlhi_alrm` for `val_alm_onlhi_alm` in `db/db_EDU.xml` and start again: the
+reading passes 30 and no high alarm comes. From engine 4.4.6.953 the first lines of
+`log/EDU*.log` say why:
+
+```
+the engine has no attribute 'val_alm_onlhi_alrm' -- did you mean 'val_alm_onlhi_alm'?
+```
+
+`AyXDB -check` lists every such name without starting anything:
+[A name the engine does not know](../../../docs/01_The_Element_Tree.md#a-name-the-engine-does-not-know).
+
 ## Where to go next
 
 * [docs/02_Timers_and_Events.md](../../../docs/02_Timers_and_Events.md) — `evt_*`,

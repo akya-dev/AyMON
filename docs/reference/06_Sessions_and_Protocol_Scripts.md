@@ -609,7 +609,12 @@ where one frame ends:
 |---|---|
 | `RES.OKY` (or nothing) | this frame is done |
 | `RES.INF_SUB_CONTINUE` | read `buf_recv.nxt` more bytes and call me again |
-| anything with the error bit (`RES.ERR`) | this arrival is dropped; an answer already sent stays sent. With `con_clr="1"` what is waiting in the socket is thrown away. The connection stays |
+| anything with the error bit (`RES.ERR`) | refused. In an exchange `exc.exchange()` ends at once and answers that error, and a poll is asked again `pro_try` times. On a listener this arrival is dropped, with what stood behind it in the same read; an answer already sent stays sent. With `con_clr="1"` what is waiting in the socket is thrown away too. The connection stays, and nothing is logged |
+
+A bare `RES.ERR` is an invalid answer, `ERR_RECEIVE_INVRESP` in the log. An error with a code of
+your own, `RES.ERR | RES.INF_USER | 5`, reaches the caller as it is and is not asked again. To drop
+one bad frame and go on with the next, move `pos` past it and return `RES.OKY`. Before 4.4.6.953 the
+error bit was cut off: a refused answer counted as an accepted one, and no poll was repeated.
 
 A line server, measured with a Python client:
 

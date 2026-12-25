@@ -512,7 +512,7 @@ array of numbers is **not** a byte source, and a byte in a copied buffer
 cannot be written through its index. Returning `RES.INF_SUB_CONTINUE` after
 setting `exc.buf_recv.nxt` asks for more bytes instead.
 
-Three things catch everyone:
+Four things catch everyone:
 
 * **Advance `pos`.** A hook that returns `RES.OKY` without moving it is called
   again with the same bytes; the engine stops after 200 turns with
@@ -523,6 +523,9 @@ Three things catch everyone:
   too (`PI`, then `NG\n` 400 ms later, arrives as one `PING\n`). Two frames in one
   read are two calls. Anything else you need between calls — a counter, a state —
   goes in `exc.ses.mem`, an object per session that survives between calls.
+* **`return RES.ERR` refuses what arrived.** A request of yours ends with that error and
+  a poll is asked again (`pro_try`); bytes nobody asked for are dropped, and the
+  connection stays. Before 4.4.6.953 a refused answer counted as an accepted one.
 * **A script error is not a return value.** It is logged and the engine falls back
   to its built-in behaviour for that exchange.
 

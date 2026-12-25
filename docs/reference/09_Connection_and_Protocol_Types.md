@@ -67,7 +67,7 @@ with `con_ses` > 0, for that device's own session; a `<dev>` that leaves one out
 | `con_rcvlen` | 0 | bytes | a client reads what the far end sends unasked only with this > 0 **and** `con_way="FULL"`. On a listener the size of one read (1500 without it) (*per device*) |
 | `con_rcvdly` | 0 | ms | pause between those reads (*per device*) |
 | `con_way` | set by the protocol | | `HALF` / `1` or `FULL` / `2`. Modbus and SNMP make it `HALF`, HTTP and the bridge `FULL`, the others leave it |
-| `con_clr` | 0 | | `1` = empty the input before a request and after an error, `2` = before every send (serial lines) |
+| `con_clr` | 0 | | `1` = empty the input before a request and after an error, `2` = before every send (serial lines). `PRO.mqtt`, `PRO.rep`, `PRO.rpc` and `PRO.clt` do not use it (from 4.4.6.953): their packets come unasked, so what waits is the next packet, never a stale answer |
 | `con_acl` | none | | who may connect: `"10.40.1.*, 127.0.0.1"`, `*` and `?`, matched against the peer's address text. No field = no filtering |
 | `con_role` | 0 | 0..9 | the role a session arriving here starts with (Guest 0 … Admin 7, 8 Document, 9 System) |
 | `con_auth` | | id | an `<auth>` element that logs the peers in (telnet, MQTT, HTTP) — [AUTH](06_Sessions_and_Protocol_Scripts.md) |
@@ -604,7 +604,8 @@ function). Before 4.4.2.703 the slave did not answer them at all.
 *Measured:* `M0` = 1234; writing `M1.pro = 77` set the slave's `R1` to 77 and `M1` read 77 one
 poll later. The slave, asked from outside: function 3 answered `04 d2 00 4d 00 00 00 00`;
 function 4 answered from the **same** block; function 1 answered the bits of register 0
-(`d2 04`); function 6 to register 2 was echoed and stored. A request outside the block got
+(`d2 04`); function 6 to register 2 was echoed and stored, and so is function 22, the mask
+write (before 4.4.6.953 it got no reply). A request outside the block got
 exception 2 (`83 02`, `86 02`), an unknown function exception 1; a unit no `<dev>` answers
 gets **no reply** (as a gateway with no such device); a TCP listener full of sessions
 refused the next connection. Before 4.4.2.703 a request outside the block got no reply
