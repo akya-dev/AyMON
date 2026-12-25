@@ -258,8 +258,9 @@ Stated plainly:
   several groups.
 * **MQTT 5** paths of this feature (reason codes beyond those above, properties) and **TLS on a
   board** are not covered by the measurements; the rigs ran MQTT 3.1.1 over plain TCP on one machine.
-* **A real board.** The wire is implemented by the AyMONmini firmware, but a run against a real board
-  is still pending. Everything above was measured with simulated RTUs.
+* **A real board.** One ESP32-S3 board with AyMONmini 4.4.6.953 has run against this centre over
+  Wi-Fi: login, will, description, adopt, merge, values both ways, a broker restart. The numbers
+  above were measured with simulated RTUs.
 * The centre-side fleet operations on a mirror (above).
 
 ## See also
