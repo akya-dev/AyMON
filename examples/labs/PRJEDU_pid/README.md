@@ -77,6 +77,10 @@ table.
 The starting tuning, Kp 2 and Ti 60 s, is **deliberately sluggish**: a loop
 that works and leaves the student something to do.
 
+The engine also has a PID as a chain function, with no script:
+[`CTRL.pid`](../../../docs/19_Function_Blocks.md#controllers). This one is
+script so that every term can be seen and changed.
+
 ## What it measures
 
 The step 40 → 50 °C, each from the rig in balance, measured by the controller

@@ -473,6 +473,7 @@ and, for `SQL.qry` and `HIS`, [07_SQL_History_Files_and_Cluster](reference/07_SQ
 |---|---|---|
 | `ATR.rou` `ATR.lmt` | round to `val_rou`, clamp to `val_min`/`val_max` | 101, modbus |
 | `VAL.put` `VAL.cnv` | `pro` → `val`, and scale it | modbus |
+| `TMR` `CALC` `FILTER` `CTRL` | delays, sums and averages, filters, an on / off and a PID controller ([19_Function_Blocks](19_Function_Blocks.md)) | — |
 | `ALM.onlvl` | compare with the six limits (warning, alarm, emergency; each low and high), set the alarm bits in `sta` | 101, modbus, rep |
 | `PRO.pol` `PRO.sta` `PRO.inp` | poll, state, distribute a block | modbus |
 | `EVT.sta` `THR.sta` | let `sta` start and stop a timer or thread | all |

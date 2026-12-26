@@ -204,6 +204,9 @@ skips what follows it up to its `IF.else` or `IF.end` — one `IF.end` per `IF` 
 and the chain goes on after that; the value itself is still stored
 ([IF](reference/05_Alarms_Conditions_and_Protocol_Chains.md)).
 
+A delay, an average, a filter, a thermostat or a PID needs no script: they are engine
+functions too, the [function blocks](19_Function_Blocks.md).
+
 **`val_fnc`, `pro_fnc` and `sta_fnc` hold at most 63 characters.** A longer
 chain is cut, loses its closing `]`, and **none of it runs** — no log line. If a
 chain grows long, move part of it into one script function. Other `*_fnc`

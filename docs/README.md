@@ -24,6 +24,7 @@ seen working.
 | [16_Metrics_and_Health.md](16_Metrics_and_Health.md) | You watch it with Prometheus, Grafana or Kubernetes. `/metrics` and its key, every series, the ready-made dashboard, `/health/live`, `/ready`, `/primary`, `/standby`, MQTT `$SYS`, a process with many roots, the cost. |
 | [17_Updates_and_the_Fleet.md](17_Updates_and_the_Fleet.md) | You are changing it while it runs. Engine versions side by side, signed packages, a dry run before a switch and a probation after it, a project's files merged over the site's own edits, fleet jobs, a centre that rolls out ring by ring, a cluster updated one node at a time. |
 | [18_A_Fleet_of_RTUs.md](18_A_Fleet_of_RTUs.md) | You have many small field controllers to bring in. RTUs that describe themselves over MQTT, adopting, merging, retiring, profiles, one login per RTU fenced to its own topics, commands for an RTU that is away, a broker in a cluster, the measured scale and the limits. |
+| [19_Function_Blocks.md](19_Function_Blocks.md) | You want a delay, an average, a thermostat or a PID without writing script. Timers, sums, filters, controllers, a row of lights, alarms counted up a building, whole lists as an input, and why a block does nothing. |
 | [reference/](reference/README.md) | You need the exact call. Every built-in scope, object and function, every chain function and every connection type and protocol — arguments, results, measured examples — and how to ask the engine itself with `help`. |
 
 ## Suggested order
@@ -32,7 +33,7 @@ Run the example, then read the guide. Not the other way round — every guide
 assumes you have seen the thing work.
 
 ```
-PRJEDU_101      →  02_Timers_and_Events   →  03_Scripting
+PRJEDU_101      →  02_Timers_and_Events   →  19_Function_Blocks  →  03_Scripting
 PRJEDU_modbus   →  01_The_Element_Tree    →  05_Connections_and_Protocols
 PRJEDU_sqlite   →  03_Scripting  (the SQL section)
 PRJEDU_odbc     →  03_Scripting          →  05_Connections_and_Protocols
@@ -60,7 +61,7 @@ PRJEDU_fleet    →  17_Updates_and_the_Fleet  →  10_Two_Engines
 PRJEDU_gauge    →  03_Scripting
 PRJEDU_pycall   →  03_Scripting
 PRJEDU_vision   →  03_Scripting          →  05_Connections_and_Protocols
-PRJEDU_pid      →  02_Timers_and_Events  →  03_Scripting
+PRJEDU_pid      →  02_Timers_and_Events  →  03_Scripting  →  19_Function_Blocks
 PRJEDU_plc      →  01_The_Element_Tree   →  05_Connections_and_Protocols
 PRJEDU_oee      →  03_Scripting          →  05_Connections_and_Protocols
 PRJEDU_robotarm →  05_Connections_and_Protocols  →  03_Scripting

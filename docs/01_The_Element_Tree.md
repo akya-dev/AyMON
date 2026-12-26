@@ -299,4 +299,6 @@ This guide is the tree and one polled device. The connection itself — who
 dials, who asks, several services on one port, protocols that push instead of
 answering, and what to do when AyMON does not speak the protocol at all — is
 `05_Connections_and_Protocols`. A board's own pins, as the same tree, are
-`09_Pins_and_Buses`. Who may reach any of it is `06_Access_and_Safety`.
+`09_Pins_and_Buses`. What to do with a value once it is in the tree — delay it, average it,
+control with it — is [19_Function_Blocks](19_Function_Blocks.md). Who may reach any of it is
+`06_Access_and_Safety`.

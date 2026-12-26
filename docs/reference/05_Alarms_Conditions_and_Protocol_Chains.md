@@ -1,19 +1,23 @@
 # Alarms, conditions and protocol chains
 
 The functions on this page are written in XML, in a `*_fnc` chain, and run when the
-attribute is written: alarms (`ALM`), conditions that skip part of a chain (`IF`),
-filters that hold a change back (`FILTER`), an on-off controller (`CTRL`), and the `PRO`
-functions every protocol shares — the ones that poll a block, cut it into points and send
-a write. Why a write runs a chain is [02_Timers_and_Events](../02_Timers_and_Events.md);
-the `<con>`/`<dev>`/`<bi>`/`<io>` tree is [01_The_Element_Tree](../01_The_Element_Tree.md);
-the health bits and device alarms are [12_Keeping_It_Running](../12_Keeping_It_Running.md).
+attribute is written: alarms (`ALM`), conditions that skip part of a chain (`IF`), the
+function blocks (`TMR`, `CALC`, `FILTER`, `CTRL`), and the `PRO` functions every protocol
+shares — the ones that poll a block, cut it into points and send a write. Why a write runs
+a chain is [02_Timers_and_Events](../02_Timers_and_Events.md); how the blocks are used is
+[19_Function_Blocks](../19_Function_Blocks.md); the `<con>`/`<dev>`/`<bi>`/`<io>` tree is
+[01_The_Element_Tree](../01_The_Element_Tree.md); the health bits and device alarms are
+[12_Keeping_It_Running](../12_Keeping_It_Running.md).
 
 * [How these functions run](#how-these-functions-run)
 * [ALM: alarms](#alm-alarms)
 * [IF: conditions](#if-conditions)
-* [FILTER: holding a change back](#filter-holding-a-change-back)
-* [CTRL: the on-off controller](#ctrl-the-on-off-controller)
+* [TMR: timers](#tmr-timers)
+* [CALC: one value from many](#calc-one-value-from-many)
+* [FILTER: filters](#filter-filters)
+* [CTRL: controllers](#ctrl-controllers)
 * [PRO: the protocol chain functions](#pro-the-protocol-chain-functions)
+* [Functions that are gone](#functions-that-are-gone)
 
 ## How these functions run
 
@@ -23,13 +27,13 @@ stop it, or make it skip:
 | What the function does | The rest of the chain | The value |
 |---|---|---|
 | goes on | runs | stored |
-| stops it (`PRO.out`, `PRO.set`, a held `FILTER`, `PRO.req` …) | does not run | **not stored** |
+| stops it (`PRO.out`, `PRO.set`, `PRO.req`, a `TMR` whose output stays as it is, a held `FILTER.deb` …) | does not run | **not stored** |
 | a failed `IF.*` | skipped until `IF.else` / `IF.end` | stored |
 
 An alarm function does not write `sta` itself. It changes the level in the event
 (`evt.stan`, which a script later in the chain can read); the engine writes `sta` when the
 chain is over, and that write runs the element's `sta_fnc` — which is where `ALM.put`,
-`ALM.msk`, `ALM.lnk` and `ALM.tim` sit.
+`ALM.up` and `ALM.tim` sit.
 
 !!! warning "Before 4.4.2.703 a chain was at most 63 characters"
     Since 4.4.2.703 a chain may be as long as it needs (an 88-character `val_fnc` runs
@@ -201,27 +205,6 @@ Raises the level when the run state equals the one named:
 `sta` 0x0302 → `0x034A`, 0x0303 → `0x0343`. An element that passes through WAITING while
 the document starts records that alarm and its clear at start.
 
-### ALM.onalmlnk
-
-**In:** `val_fnc` of a value that carries alarm levels from elsewhere. **Reads:** the value.
-**Changes:** the level, **without** NEW, record or line.
-
-The value is read in 2-bit parts; the highest part is the level (1 WARNING, 2 ALARM, 3
-EMERGENCY). It is the receiving end of [ALM.lnk](#almlnk).
-
-```xml
-<var id="ZONE" val="0" val_typ="0x1144" sta="0x0303" sta_typ="0x1142" val_fnc="[ALM.onalmlnk]"/>
-```
-
-0x0110 → `0x0307`, 0x0300 → `0x030F`, 0 → `0x0303`.
-
-### ALM.onstalnk
-
-**In:** `val_fnc`. **Reads:** the value. **Changes:** the level, without NEW, record or line.
-
-The value is read in 4-bit parts, each a `sta` run nibble; the highest alarm level among
-them is taken. 0x3663 → `0x0307`, 0x030B → `0x030B`, 0 → `0x0303`.
-
 ### ALM.put
 
 **In:** `sta_fnc`. **Reads:** `sta_alm_put_cfg`, `sta_alm_put_<state>`,
@@ -247,47 +230,63 @@ address: the state's own `_lnk_<state>`, else the common `_lnk`.
 
 85 → `LAMP.val` 1; 91 → `HORN.val` 2 (its own link); 50 → `LAMP.val` 0.
 
-### ALM.msk
+### ALM.up
 
-**In:** `sta_fnc`. **Reads:** `sta_alm_msk_cfg`, `sta_alm_msk_lnk`, `sta_alm_msk_<state>`.
-**Changes:** some bits of the address.
+**In:** `sta_fnc`, behind the functions that change `sta`. **Reads:** `sta_up`, the parents:
+one address, or several separated by commas. **Changes:** the parents, through their
+[ALM.sum](#almsum); `sta_up_err`.
 
-Packs the state into a few bits of a shared word, so many elements report into one value.
-`sta_alm_msk_cfg` = `0x000BIISS`: `SS` the states (the bits of `ALM.put`), `II` the
-position, `B` the bits per element (2 when 0). The first state that applies, in the order
-off, stopped, waiting, emergency, alarm, warning, normal, running, writes its
-`sta_alm_msk_<state>`, or 1, 1, 1, 3, 2, 1, 0, 0 when that is absent.
-
-```xml
-<var id="P4" val="50" val_typ="0x1308" sta="0x0303" sta_typ="0x1142" val_fnc="[ALM.onlvl]"
-     val_alm_onlhi_alm="90" val_alm_onlhi_wrn="80"
-     sta_fnc="[ALM.msk]" sta_alm_msk_cfg="0x000004F0" sta_alm_msk_lnk="id('SUMMARY')/@val"/>
-```
-
-Position 4 × 2 bits: 85 → `SUMMARY` `0x0100`, 91 → `0x0200`, 50 → `0x0000`. The other
-bits of `SUMMARY` are kept.
-
-### ALM.lnk
-
-**In:** `sta_fnc`. **Reads:** `sta_alm_lnk` (address), `sta_alm_lnk_idx` (position, in
-2-bit steps), `sta_alm_lnk_map`. **Changes:** 2 bits of the address.
-
-Writes the state as 2 bits at position `idx`. `sta_alm_lnk_map` has one hex digit per state,
-from the right: off, stopped, waiting, running, normal, warning, alarm, emergency; the
-larger of the run state's digit and the level's digit is written. Without a map it is
-`0x32101011`.
+Reports the element's level, NEW, run state and INH to its parents: at the document's start and
+whenever one of them changes. Without `sta_up` the parent is the XML element around, when
+that one has `sum_fnc="[ALM.sum]"`.
 
 ```xml
-<var id="P5" val="50" val_typ="0x1308" sta="0x0303" sta_typ="0x1142" val_fnc="[ALM.onlvl]"
-     val_alm_onlhi_alm="90" val_alm_onlhi_wrn="80"
-     sta_fnc="[ALM.lnk]" sta_alm_lnk="id('SUMMARY')/@val" sta_alm_lnk_idx="5"
-     sta_alm_lnk_map="0x32100111"/>
+<var id="ROOM" sum_typ="0x1401" sum_fnc="[ALM.sum]" sta="0x0303" sta_typ="0x1142" sta_fnc="[ALM.up]"/>
+<var id="T1" val="20" val_typ="0x1308" sta="0x0303" sta_typ="0x1142" val_fnc="[ALM.onlvl]"
+     val_alm_onlhi_wrn="28" val_alm_onlhi_alm="35" sta_fnc="[ALM.up]" sta_up="id('ROOM')"/>
+<var id="T2" val="20" val_typ="0x1308" sta="0x0303" sta_typ="0x1142" val_fnc="[ALM.onlvl]"
+     val_alm_onlhi_wrn="28" val_alm_onlhi_alm="35" sta_fnc="[ALM.up]" sta_up="id('ROOM')"/>
 ```
 
-With the map above: 85 → `SUMMARY` `0x0400`, 91 → `0x0800`, back to 50 → `0x0000`.
-**Write your own map.** The default gives *running* the digit 1, so a running point with no
-alarm writes 1 (a warning): measured with no map, 50 after the alarm gave `0x0400`, not 0.
-`0x32100111` makes running 0 and waiting 1.
+| Written | `ROOM` `sta` | `sum_wrn` | `sum_alm` | `sum_new` |
+|---|---|---|---|---|
+| `T1.val` 30 | `0x0347` | 1 | 0 | 1 |
+| `T2.val` 40 | `0x034B` | 1 | 1 | 2 |
+| `ROOM.sta` `0x030B`: acknowledged | `0x030B` | 1 | 1 | 0 (`T1` `0x0307`, `T2` `0x030B`) |
+| both 20 | `0x0303` | 0 | 0 | 0 |
+
+A parent may be in another document, `doc('SITE/S01')/id('ALL')`. A report that document did
+not take, because it starts later, is sent again by itself. An element with no `sta_up` and
+no parent that counts writes one line:
+
+```
+ALM.up: id('LONE')/@sta: no sta_up, and the parent element does not count (no sum_fnc="[ALM.sum]") -- not reported
+```
+
+### ALM.sum
+
+**In:** the `sum_fnc` of a node, with `sum_typ="0x1401"`. **Reads:** what [ALM.up](#almup)
+of its children reports. **Changes:** the counts, and the level in `sta`.
+
+| Field | Signals below the node, at any depth |
+|---|---|
+| `sum_n` | all of them |
+| `sum_wrn`, `sum_alm`, `sum_emr` | at that level |
+| `sum_new` | not acknowledged |
+| `sum_off` | not running: DISABLED, STOPPED or WAITING, such as a point whose device does not answer |
+| `sum_inh` | inhibited; they count here and in `sum_n` only |
+| `sum_last` | the address of the one that raised last: `doc('APP/S00')/id('T2')` |
+
+`sta` takes the highest level below. With `sta_fnc="[ALM.up]"` the node reports on to its own
+parent. A node writes no alarm record: the signals write theirs.
+
+**Acknowledging.** Clearing NEW on a node clears it on every signal below, in other documents
+too; `sum_ack="0"` keeps that from the signals.
+
+**Maintenance.** With INH set (`sta | 0x00C0`) a node goes on counting, and its parents see its
+signals as `sum_inh`. `sta & 0xFF3F` ends that and clears the node's own NEW too, and an
+acknowledgement from above does not pass a node that has none: a signal raised during the
+maintenance is acknowledged on the signal.
 
 ### ALM.tim
 
@@ -523,109 +522,266 @@ Measured with the same elements in three documents:
 
 A chain that must run on both sides starts with `IF.any`.
 
-## FILTER: holding a change back
+## TMR: timers
 
-A filter stops the chain and does **not** store the value while it holds a change back;
-"written to the database" in the help means stored in the attribute. The counters it keeps
-are attributes of the element (`<atr>_flt_setcnt` …), and a write that is an update passes
-every filter.
+From release 4.4.5.889. The attribute **is** the timer: what is written to it is the input
+(the number 0 and an empty text are off, anything else is on), what it stores is the output, 1
+or 0. The functions behind the block run only when the output changes, also when the time runs
+out and nothing was written. The times are in ms. A running timer does not survive a restart,
+and an update is no input (*skips updates*:
+[three traps](04_Attribute_and_Element_Functions.md#three-traps-that-silence-a-function)).
 
-### FILTER.setcnt
-
-**In:** `val_fnc`. **Reads:** `<atr>_flt_setcnt_cfg` (a count). **Changes:**
-`<atr>_flt_setcnt`.
-
-A change from 0 to something else is stored only after `cfg` more writes of it. A 0 in
-between starts again (one `INFO` line: `flt.setcnt : id('SC')/@val value changed before the
-filter counter ran out`). Any other change passes.
+**One timer per attribute.** A second one in the chain shares the time and the state of the
+first and does nothing: measured on `[TMR.ton,TMR.tp]`. Hand the output on to another element
+with `XDB.put` and let that one pulse.
 
 ```xml
-<var id="SC" val="0" val_typ="0x1104" sta="0x0303" sta_typ="0x1142"
-     val_fnc="[FILTER.setcnt,main.hit]" val_flt_setcnt_cfg="3"/>
+<var id="FAN" val="0" val_typ="0x1104" val_fnc="[TMR.tof,main.hit]" val_tmr_ms="500" sta="0x0303" sta_typ="0x142"/>
 ```
 
-Five writes of 1: the first three are held (counter 1, 2, 3, `val` stays 0), the fourth is
-stored and runs `main.hit`. A debounce for a contact read at every poll.
+Measured with 500 ms, and 200 / 300 ms for the blinker:
 
-### FILTER.rstcnt
+| Input | `TMR.ton` | `TMR.tof` | `TMR.tp` | `TMR.blk` |
+|---|---|---|---|---|
+| 1 from 0 to 0.2 s | stays 0 | 1 until 0.7 s | 1 until 0.5 s | 1 until 0.2 s |
+| 1 from 1 to 1.8 s | 1 from 1.5 to 1.8 s | 1 from 1 to 2.3 s | 1 from 1 to 1.5 s | 1 from 1 to 1.2 and 1.5 to 1.7 s |
 
-**Reads:** `<atr>_flt_rstcnt_cfg`. **Changes:** `<atr>_flt_rstcnt`. The same for a change to
-0. With `cfg="2"`, 1 → 0 was stored at the third write of 0.
+### TMR.ton
 
-### FILTER.rpttim
+On-delay. **Reads:** `<atr>_tmr_ms`. The output is 1 once the input has been on for that
+long, and 0 as soon as it is off.
 
-**Reads:** `<atr>_flt_rpttim_cfg` (seconds). **Changes:** `<atr>_flt_rpttim` (the time, s).
+### TMR.tof
 
-After a change, writes of the **same** value within `cfg` seconds stop the chain. A change
-always passes. With `cfg="3"`: 5, 5, 5 → only the first ran the chain; 4 s later 5, 5 ran
-it, the third did not; 6 ran it.
+Off-delay. **Reads:** `<atr>_tmr_ms`. The output is 1 while the input is on and for that long
+after. The input coming back within the time keeps it at 1.
 
-### FILTER.chgtim
+### TMR.tp
 
-**Reads:** `<atr>_flt_chgtim_cfg` (seconds). **Changes:** `<atr>_flt_chgtim`.
+A pulse. **Reads:** `<atr>_tmr_ms`. The output is 1 for that long after the input went on,
+whatever the input does meanwhile.
 
-A change passes and opens a window; **further changes within `cfg` seconds are dropped** —
-not delayed, dropped. With `cfg="3"`: 1 stored; 2 and 3 a moment later were lost (`val`
-stayed 1); 4 s later 4 and 5 were stored, 6 right after was lost. A rate limit, not a
-"stable for N seconds" filter.
+### TMR.blk
 
-## CTRL: the on-off controller
+A blinker. **Reads:** `<atr>_blk_on`, `<atr>_blk_off` (the same as `_blk_on` when absent).
+While the input is on, the output is 1 and 0 in turn, beginning with 1.
 
-A thermostat-style controller on one element. Its fields:
+## CALC: one value from many
+
+From release 4.4.5.889.
+
+**In:** the `evt_fnc` of a timer, or a value's chain. **Changes:** the field named in
+`<atr>_calc`, or the value in the chain; `<atr>_calc_err`.
 
 | Field | Meaning |
 |---|---|
-| `rmt` | `1`: AyMON decides the output. `0`: the device is the controller; AyMON mirrors it and passes on what an operator writes |
-| `mod` | `1` direct (heating: output 1), `2` reverse (cooling: output 2), `0` both |
-| `run` | `0` off, `1` on (manual), `2` automatic |
-| `val` | the measurement, copied from `val_ctl_lnk` at every run |
-| `set` | the set point |
-| `out` | the output: 0, 1 (`out_ctl1_lnk`), 2 (`out_ctl2_lnk`). **Must exist** in the element |
-| `ooc_his` | the switching tolerance |
-| `val_ctl_lnk`, `set_ctl_lnk`, `run_ctl_lnk`, `out_ctl1_lnk`, `out_ctl2_lnk` | addresses of the device's points |
-| `run_ctl_off`, `run_ctl_man`, `run_ctl_aut` | the device's values for off, manual, automatic |
+| `<atr>_calc_in` | the inputs in order, separated by commas, 32 at most |
+| `<atr>_calc` | the attribute of this element that takes the result; its own chain runs |
+| `<atr>_calc_err` | the last problem, empty while it computes |
 
-### CTRL.inpOOC
-
-**In:** the `evt_fnc` of a timer on the controller element. **Reads:** the fields above.
-**Changes:** `val`, `out` (and in local mode `set` and `run`), and the output links.
-
-Without `rmt` or `mod` it writes `ctl.inpOOC : rmt not defined` (NOTICE) and does nothing.
-
-* **`rmt="1"`**: `val` is copied from `val_ctl_lnk`. `run="0"` sets `out` 0 and writes 0 to
-  the output link; `run="1"` sets `out` 1 and writes 1. `run="2"` (automatic): with
-  `mod` 0 or 1 `out` is 1 (written to `out_ctl1_lnk`) while `val` is at or below `set`
-  (`ooc_his` = hysteresis); with `mod="2"` `out` is 2 (1 written to `out_ctl2_lnk`) while
-  `val` is at or above `set`. Measured: `set="21"`, 20.8 → `out` 1 and the heater on;
-  reversed, `set="24"`, 25 → `out` 2 and the cooler on. **Before 4.4.2.703 automatic
-  switched nothing** (`out` stayed 0): decide in a script with an older engine.
-* **`rmt="0"`**: `set` from `set_ctl_lnk`, `run` from `run_ctl_lnk` (0, 1 or 2 by matching
-  `run_ctl_off`/`_man`/`_aut`, anything else 0), `out` from the output links (`mod="0"`: 1,
-  2 or 3 for both).
-
-### CTRL.outOOC
-
-**In:** `set_fnc`, `run_fnc`, `out_fnc` of the controller. **Reads:** `rmt`, the links.
-**Changes:** the device's points.
-
-Passes an operator's write on to the device: `out` to the output links (1 to
-`out_ctl1_lnk`, 2 to `out_ctl2_lnk`, the other gets 0); with `rmt="0"` also `set` to
-`set_ctl_lnk` and `run` to `run_ctl_lnk` as `run_ctl_off`/`_man`/`_aut`. A value
-`CTRL.inpOOC` wrote is not passed back.
-
-A complete local controller, measured: the device's `DSET` 19.5 and `DRUN` 0x05 appear as
-`set=19.5 run=1`; writing `set` 22.5 made `DSET` 22.5, writing `run` 2 made `DRUN` 0x0D.
+An input is an address, a number, or `.` for the value the chain has reached. `{=...}`
+[variables](04_Attribute_and_Element_Functions.md#xdb-functions-on-an-address) in it are
+replaced first. A timer needs `<atr>_calc`: `evt_calc="val"`. In a value's chain the result
+replaces the value when it is absent.
 
 ```xml
-<var id="TRL" xdb_fnc="[XDB.evt]" sta="0x0303" sta_typ="0x142" sta_fnc="[EVT.sta]"
-     evt="" evt_typ="0x1201" evt_thr="TH" evt_cfg="0x0002" evt_per="1" evt_fnc="[CTRL.inpOOC]"
-     rmt="0" mod="1" run="0" run_typ="0x1104" run_fnc="[CTRL.outOOC]"
-     set="0" set_typ="0x1308" set_fnc="[CTRL.outOOC]" val="0" val_typ="0x0308"
-     out="0" out_typ="0x1104" out_fnc="[CTRL.outOOC]"
-     run_ctl_off="0x00" run_ctl_man="0x05" run_ctl_aut="0x0D"
-     run_ctl_off_typ="0x0144" run_ctl_man_typ="0x0144" run_ctl_aut_typ="0x0144"
-     val_ctl_lnk="id('TEMP')/@val" set_ctl_lnk="id('DSET')/@val"
-     run_ctl_lnk="id('DRUN')/@val" out_ctl1_lnk="id('DOUT')/@val"/>
+<var id="T_AVG" xdb_fnc="[XDB.evt]" sta="0x0303" sta_typ="0x142" sta_fnc="[EVT.sta]"
+     evt="" evt_typ="0x1201" evt_cfg="0x0002" evt_per="1" evt_dly="0" evt_syn="0"
+     evt_fnc="[CALC.avg]" evt_calc_in="id('T1')/@val, id('T2')/@val" evt_calc="val" val="0" val_typ="0x0308"/>
+<var id="FORCED" sta="0x0303" sta_typ="0x142" val="0" val_typ="0x1308" val_fnc="[CALC.max]" val_calc_in=". , 20"/>
+```
+
+`FORCED`: 5 written stores 20, 50 stores 50. With `T1` 20 and `T2` 23, in this order:
+
+| | Result | | | Result |
+|---|---|---|---|---|
+| `CALC.sum` | 43 | | `CALC.sub` | −3 |
+| `CALC.avg` | 21.5 | | `CALC.mul` | 460 |
+| `CALC.min` | 20 | | `CALC.div` | 0.869565217391304 |
+| `CALC.max` | 23 | | | |
+
+**Every input must be a number**, or a text that is one. If one is not, or cannot be read,
+nothing is written, and in a value's chain the value is not stored. One `WARN` line says so,
+and one when it works again:
+
+```
+CALC.avg: id('T_AVG')/@evt: input 2 'id('NOBODY')/@val' cannot be read -- nothing written
+CALC.avg: id('T_AVG')/@evt computes again
+```
+
+An address that finds several elements gives the first one's value. For a whole list write an
+address function as the input: `sum(id('METERS')/item/@kw)`
+([address functions](03_Events_Documents_and_Addresses.md#address-functions)).
+
+### CALC.sum
+
+The sum of the inputs.
+
+### CALC.avg
+
+Their mean.
+
+### CALC.min
+
+The smallest.
+
+### CALC.max
+
+The largest.
+
+### CALC.sub
+
+The first minus all the others.
+
+### CALC.mul
+
+The product.
+
+### CALC.div
+
+The first divided by all the others. A divisor 0 gives 0.
+
+### CALC.and
+
+1 when every input is not 0, else 0. The logic is per value, not per bit
+([ATR.and](04_Attribute_and_Element_Functions.md#atrand) is per bit).
+
+### CALC.or
+
+1 when an input is not 0.
+
+### CALC.xor
+
+1 when an odd number of inputs is not 0.
+
+## FILTER: filters
+
+From release 4.4.5.889; an older engine has [other ones](#functions-that-are-gone).
+
+**In:** a value's chain. A write is a sample; the attribute stores the filtered value and the
+functions behind the filter see it. An update is no sample. What a filter remembers is kept in
+attributes of the element (`<atr>_flt_lpf`, `<atr>_flt_win` ..). `FILTER.avg` and `FILTER.med`
+share `<atr>_flt_win`: only one of the two in a chain. A sample that is no number, in a text
+attribute, is not stored: one `WARN` line and `<atr>_flt_err` say so.
+
+### FILTER.lpf
+
+A first-order low-pass: new = old + weight × (sample − old). **Reads:** `<atr>_flt_lpf_k`, the
+weight (0 to 1), or `<atr>_flt_lpf_ms`, a time constant in ms, from which the weight follows for
+the time since the last sample. With neither the value passes as it is.
+
+```xml
+<var id="P1" val="0" val_typ="0x1308" val_fnc="[FILTER.lpf]" val_flt_lpf_k="0.5" sta="0x0303" sta_typ="0x142"/>
+```
+
+10, 20, 20, 20 written → 10, 15, 17.5, 18.75: the first sample is taken as it is. With
+`val_flt_lpf_ms="1000"` a step from 0 to 100, written every 100 ms, reached 63 after 1 s, 86
+after 2 s and 95 after 3 s.
+
+### FILTER.avg
+
+The mean of the last `<atr>_flt_avg_n` samples, 1 to 32. With 3: 10, 20, 30, 40 → 10, 15,
+20, 30.
+
+### FILTER.med
+
+The median of the last `<atr>_flt_med_n` samples, 1 to 32; of an even number the mean of the
+two in the middle. With 3: 10, 11, 99, 12, 13 → 10, 10.5, 11, 12, 13. The spike never shows.
+
+### FILTER.deb
+
+**Reads:** `<atr>_flt_deb_on`, `<atr>_flt_deb_off`, counts of writes. A change from 0 is
+stored at its `_on`-th write in a row, a change to 0 at its `_off`-th. A write of the stored
+value in between starts the count again; any other change passes at once.
+
+```xml
+<var id="DOOR" val="0" val_typ="0x1104" val_fnc="[FILTER.deb,main.hit]" val_flt_deb_on="3" val_flt_deb_off="2"
+     sta="0x0303" sta_typ="0x142"/>
+```
+
+1, 1, 0, 1, 1, 1, 0, 0 written: 1 is stored at the sixth, 0 at the eighth. For a contact read
+at every poll.
+
+### FILTER.rpt
+
+**Reads:** `<atr>_flt_rpt_ms`. A change always passes. The same value written again passes once
+per that many ms; the other repeats stop the chain.
+
+## CTRL: controllers
+
+From release 4.4.5.889.
+
+**In:** the `evt_fnc` of a timer; one step per period. The measurement and the set point are
+an address or a number. Something that cannot be read **holds the output**, and one `WARN` line
+and the `_err` field say what:
+
+```
+CTRL.onoff: id('HEAT')/@evt: evt_onoff_sp 'id('NOBODY')/@val' cannot be read -- the output is held
+CTRL.onoff: id('HEAT')/@evt computes again
+```
+
+### CTRL.onoff
+
+An on / off controller, a thermostat.
+
+| Field | Meaning |
+|---|---|
+| `<atr>_onoff` | **required**: the attribute of this element that holds the state, `0` off, `1` heating, `2` cooling |
+| `<atr>_onoff_pv`, `<atr>_onoff_sp` | the measurement, the set point |
+| `<atr>_onoff_his` | the band, 0 when absent |
+| `<atr>_onoff_mod` | `heat` (the default), `cool` or `mix` |
+| `<atr>_onoff_heat`, `<atr>_onoff_cool` | addresses that get 1 while the state is 1, or 2, and 0 otherwise |
+| `<atr>_onoff_man` | `1`: manual. Nothing is computed; write the state yourself, the outputs follow |
+| `<atr>_onoff_err` | the last problem |
+
+```xml
+<var id="HEAT" xdb_fnc="[XDB.evt]" sta="0x0303" sta_typ="0x142" sta_fnc="[EVT.sta]"
+     evt="" evt_typ="0x1201" evt_cfg="0x0002" evt_per="5" evt_dly="0" evt_syn="0"
+     evt_fnc="[CTRL.onoff]" evt_onoff="out" evt_onoff_pv="id('TEMP')/@val" evt_onoff_sp="21"
+     evt_onoff_his="0.5" evt_onoff_mod="heat" evt_onoff_heat="id('RELAY')/@pro" out="0" out_typ="0x0101"/>
+```
+
+| `_mod` | Comes on | Goes off | Measured, set point 21, band 0.5 |
+|---|---|---|---|
+| `heat` | at or below set point − band | above the set point | on at 20.5, still on at 21, off at 21.05 |
+| `cool` | at or above set point + band | below the set point | on at 21.5, still on at 21, off at 20.95 |
+| `mix` | both | each at the set point | as the two above |
+
+An output is written only when it holds something else, so one that was changed by hand is set
+again at the next step.
+
+### CTRL.pid
+
+| Field | Meaning |
+|---|---|
+| `<atr>_pid` | **required**: the attribute of this element that takes the output; its own chain runs |
+| `<atr>_pid_pv`, `<atr>_pid_sp` | the measurement, the set point |
+| `<atr>_pid_kp`, `_ki`, `_kd` | the gains, 0 when absent; `ki` per second, `kd` in seconds |
+| `<atr>_pid_min`, `_max` | the limits of the output. The integral does not grow beyond them |
+| `<atr>_pid_rev` | `1`: the output rises when the measurement is above the set point |
+| `<atr>_pid_man` | `1`: manual. The output attribute is yours to write; the integral follows it, so that automatic goes on from there |
+| `<atr>_pid_dt` | the period in seconds, `evt_per` when absent |
+| `<atr>_pid_i` | the integral part of the output, written at every step. Given in the file it is the starting output |
+| `<atr>_pid_err` | the last problem |
+
+Every period, with e = set point − measurement (`_rev`: the other way round):
+
+```
+P    =  kp * e
+I    =  I + ki * e * dt
+D    = -kd * (measurement - the one before) / dt
+out  =  P + I + D, kept between min and max
+```
+
+Measured with kp 3, ki 1, a period of 0.5 s, 10 against 12: 7, 8, 9 .. With kd 1 alone a
+measurement going from 10 to 12 gave −4 for one step; a new set point gives no D.
+
+```xml
+<var id="PID" xdb_fnc="[XDB.evt]" sta="0x0303" sta_typ="0x142" sta_fnc="[EVT.sta]"
+     evt="" evt_typ="0x1201" evt_cfg="0x0002" evt_per="0.5" evt_dly="0" evt_syn="0"
+     evt_fnc="[CTRL.pid]" evt_pid="val" evt_pid_pv="id('TEMP')/@val" evt_pid_sp="60"
+     evt_pid_kp="4" evt_pid_ki="0.05" evt_pid_min="0" evt_pid_max="100"
+     val="0" val_typ="0x1308" val_fnc="[XDB.put]" val_xdb_put_lnk="id('VALVE')/@pro"/>
 ```
 
 ## PRO: the protocol chain functions
@@ -883,3 +1039,18 @@ EMERGENCY. Do not use it.
 ### PRO.upd
 
 Does nothing; the chain goes on.
+
+## Functions that are gone
+
+Release 4.4.4.821 was the last with these. A newer engine logs
+`function 'ALM.lnk' not found`, runs nothing behind the name and stores the value as written.
+`AyXDB -check` names what took the place of each.
+
+| Gone | Now |
+|---|---|
+| `ALM.lnk`, `ALM.msk`, `ALM.onalmlnk`, `ALM.onstalnk`, `STA.onstalnk` | [ALM.up](#almup) and [ALM.sum](#almsum): no positions in a word, any number of children, counts beside the level |
+| `FILTER.setcnt`, `FILTER.rstcnt` | [FILTER.deb](#filterdeb). The old count was the writes held, the new one includes the write that passes: `_flt_setcnt_cfg="3"` is `_flt_deb_on="4"` |
+| `FILTER.rpttim` | [FILTER.rpt](#filterrpt), in ms instead of seconds |
+| `CTRL.inpOOC`, `CTRL.outOOC` | [CTRL.onoff](#ctrlonoff) |
+| `ATR.tmr` | [TMR.tp](#tmrtp) |
+| `FILTER.chgtim`, `ATR.tim`, `ATR.tot` | nothing: a few lines of script |

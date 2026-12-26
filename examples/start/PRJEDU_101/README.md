@@ -105,6 +105,8 @@ the engine has no attribute 'val_alm_onlhi_alrm' -- did you mean 'val_alm_onlhi_
 
 * [docs/02_Timers_and_Events.md](../../../docs/02_Timers_and_Events.md) — `evt_*`,
   threads, workers, and the bit that decides whether a chain runs at all
+* [docs/19_Function_Blocks.md](../../../docs/19_Function_Blocks.md) — delays, averages,
+  filters, a thermostat: more to put in a chain, tried out in this project
 * [docs/03_Scripting.md](../../../docs/03_Scripting.md) — the language, its scopes
   and the six places it is not JavaScript
 * [docs/01_The_Element_Tree.md](../../../docs/01_The_Element_Tree.md) — `<con>` /

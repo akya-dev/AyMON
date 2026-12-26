@@ -106,6 +106,9 @@ A device that does not answer is also asked less: after the requests of its budg
 A peer that keeps the socket and stops answering (a hung PLC, a firewall that lost its state)
 is dialled again after `con_tmomax` timeouts in a row, 3 by default, `-1` off.
 
+One element can count the alarms and the silent points of a floor or a whole building:
+[Alarms up a building](19_Function_Blocks.md#alarms-up-a-building).
+
 ## Reading the load
 
 The engine measures every thread and connection once a second and prints a `stats` line every

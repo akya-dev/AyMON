@@ -5,9 +5,9 @@ The engine functions you write into a `*_fnc` chain in the XML —
 one: `ATR`, `VAL`, `ELM`, `XDB`, `EVT`, `THR` and `SCR`. What a chain is and why a
 write runs one is in [Timers and events](../02_Timers_and_Events.md); where script
 lives is in [Scripting](../03_Scripting.md). The alarm, condition and protocol chain
-functions (`ALM`, `IF`, `PRO` ...) are on
-[page 05](05_Alarms_Conditions_and_Protocol_Chains.md). Every result below was
-measured on engine 4.4.2.702.
+functions (`ALM`, `IF`, `PRO` ...) and the function blocks (`TMR`, `CALC`, `FILTER`,
+`CTRL`) are on [page 05](05_Alarms_Conditions_and_Protocol_Chains.md). Every result below
+was measured on engine 4.4.2.702, [ATR.crv](#atrcrv) and [ATR.bar](#atrbar) on 4.4.6.953.
 
 * [How a chain runs](#how-a-chain-runs)
 * [ATR: attribute functions](#atr-attribute-functions)
@@ -91,7 +91,7 @@ function dbl(evt) { evt.valn = evt.valn * 2; return 0; }
 |---|---|---|
 | A function does its work | runs | stored, as `evt.valn` ends |
 | A function lacks an attribute it needs (`ATR.and` without `val_and`) | runs | stored; one `NOTICE` line `function 'ATR.and' returned an error [...]` |
-| A function **stops** the chain (`ATR.tmr` refusing, `ELM.del`, `PRO.out` ...) | does not run | **not stored** |
+| A function **stops** the chain (a `TMR` whose output stays as it is, `ELM.del`, `PRO.out` ...) | does not run | **not stored** |
 | An unknown name (`[ATR.foo,ATR.set]`) | does not run | stored as written; `ALERT function 'ATR.foo' not found` (an unknown scope: `PANIC ... function [XYZ.foo] not found`) |
 | `IF.*` answers no | skipped up to `IF.else` / `IF.end` | stored ([page 05](05_Alarms_Conditions_and_Protocol_Chains.md)) |
 | A script function returns anything | runs: the return value is ignored | stored |
@@ -115,15 +115,15 @@ function dbl(evt) { evt.valn = evt.valn * 2; return 0; }
   `<var>` coming back to RUNNING), so that scaling is not applied twice while alarms
   are evaluated again.
 * **A write from a timer's chain carries the timer's source** (`EVT.FLG_SRC_EVT`).
-  Writing `evt` from there does not reach a timer (use [EVT.set](#evtset)), and
-  [ATR.tmr](#atrtmr) counts down instead of setting.
+  Writing `evt` from there does not reach a timer (use [EVT.set](#evtset)).
 
 ---
 
 ## ATR: attribute functions
 
 Functions that change the value being written, in its own chain. They work on any
-attribute, so every name they read is `<atr>` + a suffix.
+attribute, so every name they read is `<atr>` + a suffix. `ATR.tim`, `ATR.tot` and
+`ATR.tmr` are [gone](05_Alarms_Conditions_and_Protocol_Chains.md#functions-that-are-gone).
 
 ### ATR.and
 
@@ -291,13 +291,6 @@ wrongly (19 → 15, −7 → −11); only a decimal rounded right there.
 NaN and the infinities pass unchanged. In `pro_fnc` it reads `pro_rou`: `pro_rou="5"`,
 12.4 → 10.
 
-### ATR.tim
-
-**Writes:** `<atr>_tim` = now, in milliseconds since 1970 (UTC), through that
-attribute's own chain; created as a 64-bit unsigned if missing. *Skips updates.*
-
-`val_fnc="[ATR.tim]"`, 5 written: `val` 5, `val_tim` 1794389771388.
-
 ### ATR.timstr
 
 **Writes:** `<atr>_timstr` = now as local text with the offset, no milliseconds.
@@ -309,33 +302,6 @@ val_timstr = 2026-11-11T02:36:11-0700
 
 The offset has no colon (`-0700`); the local zone is the project's
 ([Timers and events](../02_Timers_and_Events.md#evt_syn-is-an-anchor-not-a-second-period)).
-
-### ATR.tot
-
-An integrator: **write a rate, and the attribute keeps the running total.**
-**Reads and writes:** `<atr>_tim` (must exist, a 64-bit integer: the time of the last
-write). **Reads:** `<atr>_sec` (the rate's time unit in seconds, default 1),
-`<atr>_tot_set` (a preset). *Skips updates.*
-
-Stored = rate × seconds since the last write ÷ `<atr>_sec` + total before. Measured,
-10 written three times, 0 s, 1.0 s and 0.5 s apart:
-
-```
-0      the first write only starts the clock
-10     10 x 1.000 s
-15.01  + 10 x 0.501 s
-```
-
-```xml
-<var id="FLOW_TOT" val="0" val_typ="0x1308" val_tim="0" val_tim_typ="0x0108"
-     val_sec="3600" val_sec_typ="0x0104" val_fnc="[ATR.tot]" sta="0x0303" sta_typ="0x142"/>
-```
-
-With `val_sec="3600"` 3600 m³/h written for 1.002 s adds 1.002. **Give `<atr>_sec` an
-integer type**: as untyped text the total became `Infinity`. A gap of more than 60 s
-adds nothing and only restarts the clock. A non-zero `<atr>_tot_set` makes the next
-write start from that value and is set back to 0: preset 100, then 10 for 0.5 s →
-105.01. Every write logs a `NOTICE` line `ATR.tot: delta sec 1.002000`.
 
 ### ATR.upd
 
@@ -360,22 +326,6 @@ attribute does not keep it:
 measured: `new` stays empty after five additions; without `ATR.nup` it holds the last
 text written ([PRJEDU_mirror](../../examples/data/PRJEDU_mirror/),
 [PRJEDU_records](../../examples/data/PRJEDU_records/)).
-
-### ATR.tmr
-
-A countdown guard. **Changes:** depends on where the write comes from.
-
-* A write from a timer's chain (source EVT): the stored value − 1, down to 0.
-* Any other write: accepted when the stored value is 0, or when 0 is written (reset);
-  otherwise refused — the chain stops and nothing is stored.
-
-```xml
-<var id="HOLD" val="0" val_typ="0x1104" val_fnc="[ATR.tmr]" sta="0x0303" sta_typ="0x142"/>
-```
-
-Measured: 5 set, then 20 written → stays 5 (refused). A 0.3 s timer whose `evt_fnc`
-writes 1 to it → 4, 3, 2, 1, 0, 0. A script running in a timer's chain is "from a
-timer" too: there every write counts down.
 
 ### ATR.map
 
@@ -430,6 +380,55 @@ either the item's **position** (`IDX`) or the item's `map_atr` attribute (`EQU`,
 ```
 
 `txt` ON → `code` 1, OFF → 0. With `map_tst="IDX" map_atr="idx"`, ON → `idx` 1.
+
+### ATR.crv
+
+From release 4.4.5.889. **Reads:** `<atr>_crv`, a curve: 1 to 32 points `x:y`, separated by
+commas, x rising. **Changes:** the value to the y of the curve at that x, on a straight line
+between two points. *Skips updates.*
+
+```xml
+<var id="FAN_PCT" val="0" val_typ="0x1308" val_crv="0:30, 2:30, 10:100" val_fnc="[ATR.crv]" sta="0x0303" sta_typ="0x142"/>
+```
+
+| Written | −5 | 0 | 2 | 6 | 10 | 12 |
+|---|---|---|---|---|---|---|
+| Stored | 30 | 30 | 30 | 65 | 100 | 100 |
+
+Outside the points the first or the last y holds. **A curve that is none says nothing**: with
+`"0:30, 0:40"` (x does not rise), with 33 points or without `<atr>_crv` the value is stored as
+written.
+
+### ATR.bar
+
+From release 4.4.5.889. A value on a row of lights. **Reads:** `<atr>_bar_lnk`, the addresses
+of 1 to 64 lights separated by commas, or `<atr>_bar_n`, their number; `<atr>_bar_min` and
+`<atr>_bar_max`, the range; `<atr>_bar_mod`. **Changes:** the lights; with `<atr>_bar_n` the
+value itself. *Skips updates.*
+
+```xml
+<var id="LEVEL" val="0" val_typ="0x1308" val_fnc="[ATR.bar]" val_bar_min="0" val_bar_max="100"
+     val_bar_lnk="id('L0')/@pro, id('L1')/@pro, id('L2')/@pro, id('L3')/@pro" sta="0x0303" sta_typ="0x142"/>
+```
+
+| `_bar_mod` | Which lights are on | Measured with the four above, 0 to 100 |
+|---|---|---|
+| `bar` (the default) | as many as the value | 10 → none, 13 → 1, 50 → 2, 100 → 4 |
+| `dot` | the one at the value's place | 0 → `L0`, 50 → `L2`, 100 → `L3`, 120 → none |
+| `bit` | the bits of the value, no range | 5 → `L0` and `L2` |
+
+Without a range the value is the count, or the place. Only a light that changes is written,
+the first value writes them all, and the attribute keeps the level that was written.
+
+With `val_bar_n="8"` in place of the list the value becomes a number with one bit for each
+light, for the next function of the chain: 50 → 15, 100 → 255. It is for a driver that takes a
+row of lights as one byte: `val_fnc="[ATR.bar,XDB.put]"`.
+
+A problem writes no light and is one `WARN` line and `<atr>_bar_err`:
+
+```
+ATR.bar: id('BAD')/@val: no outputs: give val_bar_lnk (a list) or val_bar_n (1..64) -- nothing written
+```
 
 ### ATR.json
 
@@ -1035,6 +1034,10 @@ on a one shot with `evt_dly="0.2" evt_dur="0.3"`: `evt` 1 at 0.2 s, 0 at 0.5 s.
 value going out is treated as a plain one. Measured: `pro_fnc="[EVT.flgclrdir,VAL.put]"`
 on a `pro` written by `PRO.put` — `flg` 0x0180 became 0x0100, and `VAL.put` wrote `val`
 5 (without it `val` stayed 0).
+
+It is also what a polled input needs to switch an output: `val_fnc="[EVT.flgclrdir,XDB.put]"`
+with `val_xdb_put_lnk="id('PUMP')/@pro"`. Without it `PUMP`'s `pro` shows the value and
+nothing is sent. `[EVT.flgclrdir,IF.chg,XDB.put]` sends the changes only, not every poll.
 
 ---
 

@@ -516,6 +516,7 @@ guide:
 | [16_Metrics_and_Health.md](docs/16_Metrics_and_Health.md) | `/metrics` for Prometheus, a Grafana dashboard, health probes for Kubernetes, MQTT `$SYS` |
 | [17_Updates_and_the_Fleet.md](docs/17_Updates_and_the_Fleet.md) | engine versions side by side, signed packages, a dry run and a probation, a project's files merged over the site's edits, a rollout ring by ring |
 | [18_A_Fleet_of_RTUs.md](docs/18_A_Fleet_of_RTUs.md) | RTUs that describe themselves over MQTT: adopted, merged, retired, one login per RTU fenced to its topics, a broker in a cluster, the measured scale and the limits |
+| [19_Function_Blocks.md](docs/19_Function_Blocks.md) | delays, averages, filters, a thermostat, a PID, alarms counted up a building: in XML, with no script |
 
 [docs/reference/](docs/reference/README.md) is the other half: **every built-in
 scope, object and function** of the script language, every function you put in

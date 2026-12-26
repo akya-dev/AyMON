@@ -138,6 +138,9 @@ units a second and `pro_srv_off="1"` ending the signal once it has arrived.
 **A servo with `pro="0"` goes to 0 when the engine starts.** Write its rest
 position in `pro`.
 
+**An input whose chain switches an output** needs `EVT.flgclrdir` first in that chain, or
+the line does not move: [19_Function_Blocks](19_Function_Blocks.md#two-examples).
+
 There is no software PWM. A line needs a channel: `con_gpio_pwm` if you write it,
 else a `pwm-pio` overlay on that line, else a Raspberry Pi 5's PWM0 on lines 12,
 13, 14, 15, 18, 19. A line with none is refused, and the log says which overlay

@@ -1522,10 +1522,11 @@ In a `sta_fnc` chain: writes `evt.valn` into `sta` directly, without running any
 and logs `NOTICE ... STA.upd: id('X')/@sta <- 0x....`.
 
 ```xml
-<var id="AGG2" val="0" val_typ="0x1142" val_fnc="[STA.onstalnk,STA.upd,main.agg]" .../>
+<var id="AGG2" val="0" val_typ="0x1308" val_fnc="[ALM.onlvl,STA.upd,main.agg]" val_alm_onlhi_alm="30" .../>
 ```
 
-`main.agg` sees `evt.stan` equal to `evt.stap`: the new `sta` is already on the element.
+40 written: `main.agg` sees `evt.stan` equal to `evt.stap`, and `evt.obj.sta` is `0x034B`: the
+new `sta` is already on the element.
 
 ### STA.lnk
 
@@ -1534,33 +1535,19 @@ and logs `NOTICE ... STA.upd: id('X')/@sta <- 0x....`.
 
 When the element's run state or alarm changes, writes them (`sta & 0x000F`) as one
 nibble into the value `sta_lnk` names, at nibble `sta_lnk_idx`, with `MskValue` — the
-other nibbles are kept. Several elements can report into one value, one nibble each.
+other nibbles are kept. Several elements can report into one value, one nibble each: the
+status word of a device or a panel. To count alarms up a building use
+[ALM.up](05_Alarms_Conditions_and_Protocol_Chains.md#almup).
 `sta_lnk` may hold `{=...}` placeholders. A failed write is one `NOTICE` line
 (`STA.lnk: write failed, address = ...`). An older form, `sta_lnk_cfg`, writes chosen
 states as bits.
 
 ```xml
-<var id="AGG1" val="0" val_typ="0x1142" val_fnc="[STA.onstalnk]" .../>
+<var id="WORD" val="0" val_typ="0x0144" .../>
 <var id="D1" sta="0x0303" sta_typ="0x142" sta_fnc="[ELM.sta,STA.lnk]"
-     sta_lnk="id('AGG1')/@val" sta_lnk_idx="1"/>
+     sta_lnk="id('WORD')/@val" sta_lnk_idx="1"/>
 ```
 
-`D1` running normally puts `0x0030` into `AGG1`; `D1` in ALARM (`0x030B`) makes it
-`0x00B0`.
-
-### STA.onstalnk
-
-**In:** `<atr>_fnc` of the value `STA.lnk` writes into. **Reads:** the value, nibble by
-nibble. **Changes:** `evt.stan`.
-
-Makes the element's own `sta` from the nibbles it collects: the highest alarm of all
-nibbles, and WAITING when any nibble is WAITING (else RUNNING). Does nothing when the
-element is disabled, its alarms are inhibited (`0x00C0`), or the value did not change.
-
-```xml
-<var id="AGG1" val="0" val_typ="0x1142" val_fnc="[STA.onstalnk]" sta="0x0303" sta_typ="0x142"/>
-```
-
-Measured: `AGG1` val `0x00B0` → `sta` `0x030B` (ALARM, RUNNING); a value `0x3662`
-written by hand → `0x0306` (WARNING and WAITING). For alarm records from such a group,
-the `ALM.*` functions take over: [Alarms, conditions and protocol chains](05_Alarms_Conditions_and_Protocol_Chains.md).
+`D1` running normally puts `0x0030` into `WORD`; `D1` in ALARM (`0x030B`) makes it
+`0x00B0`. `STA.onstalnk`, which made a `sta` of such a word, is
+[gone](05_Alarms_Conditions_and_Protocol_Chains.md#functions-that-are-gone).
