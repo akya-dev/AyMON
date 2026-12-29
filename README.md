@@ -11,6 +11,11 @@ the examples below, running live on a small shared server. Nothing to install;
 whatever you change goes back to the repository's copy every 3 hours. There is
 also a [simulated ESP32 board](https://mini.demo.aymon.ca/) you can type to.
 
+**Fast, and measured:** in most of the jobs we measured, from the MQTT broker and
+the web server to XPath and device polling, it is level with the well-known
+libraries and servers that do the same work, or ahead of them. The numbers, and
+where it is behind: [Performance](docs/20_Performance.md).
+
 - **One command, nothing to install.** Every example here starts with
   `run.bat` or `./run.sh` — no licence, no hardware, no database. The
   machines they talk to come with them, simulated.
@@ -517,6 +522,7 @@ guide:
 | [17_Updates_and_the_Fleet.md](docs/17_Updates_and_the_Fleet.md) | engine versions side by side, signed packages, a dry run and a probation, a project's files merged over the site's edits, a rollout ring by ring |
 | [18_A_Fleet_of_RTUs.md](docs/18_A_Fleet_of_RTUs.md) | RTUs that describe themselves over MQTT: adopted, merged, retired, one login per RTU fenced to its topics, a broker in a cluster, the measured scale and the limits |
 | [19_Function_Blocks.md](docs/19_Function_Blocks.md) | delays, averages, filters, a thermostat, a PID, alarms counted up a building: in XML, with no script |
+| [20_Performance.md](docs/20_Performance.md) | measured beside nginx, Kestrel, Mosquitto, pugixml, QuickJS and others, with where it is behind |
 
 [docs/reference/](docs/reference/README.md) is the other half: **every built-in
 scope, object and function** of the script language, every function you put in

@@ -25,6 +25,7 @@ seen working.
 | [17_Updates_and_the_Fleet.md](17_Updates_and_the_Fleet.md) | You are changing it while it runs. Engine versions side by side, signed packages, a dry run before a switch and a probation after it, a project's files merged over the site's own edits, fleet jobs, a centre that rolls out ring by ring, a cluster updated one node at a time. |
 | [18_A_Fleet_of_RTUs.md](18_A_Fleet_of_RTUs.md) | You have many small field controllers to bring in. RTUs that describe themselves over MQTT, adopting, merging, retiring, profiles, one login per RTU fenced to its own topics, commands for an RTU that is away, a broker in a cluster, the measured scale and the limits. |
 | [19_Function_Blocks.md](19_Function_Blocks.md) | You want a delay, an average, a thermostat or a PID without writing script. Timers, sums, filters, controllers, a row of lights, alarms counted up a building, whole lists as an input, and why a block does nothing. |
+| [20_Performance.md](20_Performance.md) | You want to know how fast it is. HTTP, XML and XPath, script, MQTT, how many sessions one engine holds, polling, timers, SQL and JSON beside libraries and servers you know, where it is behind, and how it was measured. |
 | [reference/](reference/README.md) | You need the exact call. Every built-in scope, object and function, every chain function and every connection type and protocol — arguments, results, measured examples — and how to ask the engine itself with `help`. |
 
 ## Suggested order
