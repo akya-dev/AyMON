@@ -574,6 +574,10 @@ The attribute is an expression, run with **only** the names of the table above d
 
 * Write it as a call with its arguments, `main.onparse(exc);` — not a bare
   `main.onparse`. Its value is the hook's return.
+* **End every hook whose return is read with `return 0;`** (or the answer it means). A
+  function without `return` gives the value of its last expression, unlike JavaScript: one
+  that ends with `evt.SetValue(..)` or `evt.QueValue(..)` gives 1, and a 1 refuses in
+  `pro_oncon` and `pro_onsub`. A bare `return;` gives undefined.
 * A function called with **more** arguments than it declares fails
   (`too much parameter argn >= argcmax`); declare them all.
 * `evt` is **not** defined in a hook that does not list it: `pro_onreq="main.api(exc, msg, evt);"`
@@ -896,8 +900,17 @@ function onack(exc, cid, err) { exc.evt.Log(4, cid + " CONNACK " + err); }   // 
 
 * **Server:** once per filter of a SUBSCRIBE, after the subscription is in the list (a
   hook that sends the new subscriber its first values finds it there). A **number other
-  than 0** refuses that filter: measured, `deny/x` got SUBACK `0x80`. Nothing, 0 or a
-  script error keep it.
+  than 0** refuses that filter: measured, `deny/x` got SUBACK `0x80` (MQTT 5: `0x87`).
+  Nothing, 0 or a script error keep it.
+* **A hook without `return` can refuse by accident:** when its last line is
+  `exc.evt.QueValue(..)` its value is 1. The client then gets nothing, and
+  `MQTT.publish` on the server answers 0 (no subscriber). End it with `return 0;`.
+* **What the log says.** From engine 4.4.6.986 a refusal is a WARN line on both ends, seen
+  at `xdb_log="4"`: `.. topic('a/b') refused by pro_onsub: it gave 1, ..` on the server,
+  `.. topic('a/b') refused by the broker (0x80) ..` on an engine that is the client (its
+  `MQTT.subscribe` has answered 1 by then: the SUBSCRIBE was sent). At most 8 such lines a
+  minute per session. Before 986 the server's line needs `xdb_log="5"`, and the client's
+  shows only `qos(128)` at `xdb_log="6"`.
 * **Client:** once per filter when the broker's SUBACK arrives; the return is ignored.
 
 ```js

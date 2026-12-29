@@ -311,6 +311,19 @@ function a() { var q = 1; b(); return q; } // 1, as in JavaScript (5 before 924)
 `let` and `const` belong to their block inside a function from the same engine on
 (before, `let` was `var`).
 
+**A function without `return` gives the value of its last expression.** JavaScript gives
+`undefined`. A hook whose answer the engine reads must therefore end with `return 0;`:
+
+```js
+function a() { 1 + 2; }                                  // a() is 3
+function b(evt) { evt.SetValue("id('A')/@val", 8); }     // 1: the write's own result
+function c(evt) { evt.SetValue("id('A')/@val", 8); return; }   // undefined
+function d() { var x = 6; }                              // undefined
+```
+
+In `pro_onsub` that 1 refuses the client's subscription
+([the hook](reference/06_Sessions_and_Protocol_Scripts.md#pro_onsub)).
+
 **No closure outlives its call.** A function made inside another one uses the outer
 variables while the outer call runs, so a callback for `map` or `sort` works as you
 expect. Kept after the call has returned, it no longer has them:
