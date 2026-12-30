@@ -227,5 +227,6 @@ circuit.
 
 ## Licence
 
-**Five connections** (the line's Modbus slave; the MES's Modbus master,
-SQLite, web and live values) and two documents: inside the **FREE** edition.
+Two connections count (the line's Modbus slave and the MES's Modbus master),
+and one device: inside the **FREE** edition. SQLite, the web server and the
+live values mounted on it are not counted.

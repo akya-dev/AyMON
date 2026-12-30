@@ -24,8 +24,8 @@
      The same three again on 8443 behind TLS - https, and MQTT over wss -
      at the end of the file.
 
-     Six connections: exactly the FREE edition's limit. The licence in
-     ..\..\..\bin\lic gives eight, so there is room for one of your own.
+     None of the six counts against the FREE edition's eight connections:
+     two web servers and what is mounted on them.
 
      Everything listens on 127.0.0.1 only. See the README for how to open it
      to other machines and what you should put in front of it first.

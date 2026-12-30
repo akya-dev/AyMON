@@ -254,6 +254,6 @@ nothing: do not put them on a network.
 
 ## Licence
 
-Six connections (mail and file connections, the two sinks, two for the page),
-four documents, two devices: inside FREE. Mail and file transfer are counted
+Four connections (mail, files and the two sinks): inside FREE. The page's two are
+not counted. Mail and file transfer are counted
 as above.

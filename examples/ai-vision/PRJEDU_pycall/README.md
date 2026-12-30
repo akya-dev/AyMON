@@ -240,5 +240,6 @@ bearing's data sheet and the pump's speed; set the band for yours.
 
 ## Licence
 
-Two connections, one document: well inside FREE. The Python module reports
-itself as free.
+Nothing here takes a slot of FREE's numbers: the page's two connections, a web
+server and the live values mounted on it, are not counted. The Python module
+reports itself as free.

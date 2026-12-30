@@ -11,34 +11,34 @@ An engine with no licence file is not crippled. It is a small plant:
 
 | | FREE |
 |---|---|
-| Documents (root included) | 5 |
-| `<con>` elements | 8 |
+| Connections (`<con>`) | 8 — a web server, a service mounted on another listener (`con_host="#.."`) and a database are **not counted** |
 | Devices | 8 |
 | Logged-in users | 4 |
+| Documents | not limited |
 | Protocols | Modbus, MQTT, HTTP / REST / SOAP, SNMP, OPC UA, RFID, bridge, SQL, telnet — **and every plug-in**: SQLite, ODBC, S7, HID, Python. A board's own pins (GPIO, I²C, SPI, `AyLIB_hw`) are not a licence feature at all; a chip is a device like any other |
-| Counted, never refused by address | cameras (`vision`): 2 with a real source — `link:` views and the `IMG.*` functions are free; smart-building devices (`sb`: ATEIS, AyBUS, VISCA, BLE RTU): 4; mail and file transfer (`net`): 20 operations a day, in memory, so a restart starts the count again |
+| Counted, never refused by address | cameras (`vision`): 2 with a real source — `link:` views and the `IMG.*` functions are free; smart-building devices (`sb`: ATEIS, AyBUS, VISCA, BLE RTU): 4; BACnet devices (`bacnet`): 4; mail and file transfer (`net`): 20 operations a day, in memory, so a restart starts the count again |
 | Not included | cluster, replication, RPC, MCP — but see below |
-| Several projects in one engine | a project process (`xdb_roots="project"`) is not limited by roots: their documents, connections, devices and users add up against the numbers above. A **tenant** process (`xdb_roots="tenant"`, different customers in one engine) loads **2 roots** without the feature `tenant` (`15_Many_Projects_One_Engine.md`) |
+| Several projects in one engine | a project process (`xdb_roots="project"`) is not limited by roots: their connections, devices and users add up against the numbers above. A **tenant** process (`xdb_roots="tenant"`, different customers in one engine) loads **2 roots** without the feature `tenant` (`15_Many_Projects_One_Engine.md`) |
 
 FREE is also the edition for personal use; there is no separate personal
 licence.
 
 Every example stays inside those numbers — measured on all of them by asking
-the running engine (`LIC.list()`): the most any one uses is 4 documents
-(`PRJEDU_robot_mcp`), 7 connections (`PRJEDU_robot_mcp`) and 3 devices
-(`PRJEDU_opcua`). Connections go faster than you might think: a live page costs
-two (the web listener and the MQTT mounted on it), and an example that brings
-its own simulated machine runs that machine's connections in the same engine.
-`PRJEDU_web` uses six because it serves the same three services twice, once
-plain and once over TLS.
+the running engine (`LIC.list()`): the most any one uses is 6 connections
+(`PRJPER_tello`) and 3 devices (`PRJEDU_opcua`). A live page costs nothing: its
+web listener and the MQTT mounted on it are not counted, so `PRJEDU_web`, which
+serves the same three services twice, once plain and once over TLS, uses none
+of the eight. An example that brings its own simulated machine does run that
+machine's connections in the same engine, and those count.
 
-What the four numbers actually count is worth one line each:
+What the three numbers actually count is worth one line each:
 
-* **documents** as they are loaded, root first — which is what keeps the other
-  three meaningful; otherwise one plant could be split into many small ones.
-* **`<con>` elements** as they are created, in document order. The same
+* **connections** — every `<con>` as it is created, in document order. The same
   configuration therefore loses the same connections on every start; it is
-  never a race.
+  never a race. Three kinds take no slot: a web server (a listener with
+  `PRO.http`), a service mounted on another listener (`con_host="#CN_WEB"`: live
+  values over WebSocket, a REST path) and a database (`CON.sql`, `CON.odbc` or a
+  driver plug-in). Before 4.4.6.958 they were counted like any other.
 * **devices** — every `<dev>` the engine polls or writes, however it is
   connected: eight units behind one gateway are eight devices. A device is
   counted at its first poll, so on an engine above the limit *which* devices
@@ -63,9 +63,6 @@ fail-over, RPC or MCP end to end, with no licence, for as long as you like
 The same configuration is not a free plant: the moment the peer is on another
 machine the connection is refused, and the log says exactly that.
 
-A document on another node (`<doc rpc_con>`) takes no document slot on the engine that
-asks: the engine that has it counts it.
-
 ```
 CN_REP:PRO.rep(0).register_pro: NOT STARTED -- 'rep' is refused on a REMOTE
     connection: an unlicensed feature works on LOCAL connections only
@@ -77,9 +74,9 @@ features without pretending.
 
 ## The licence in this repository
 
-`bin/lic/AyMON.lic` is an **EDU** licence: FREE's numbers (5 documents, 8
+`bin/lic/AyMON.lic` is an **EDU** licence: FREE's numbers (8
 connections, 8 devices) and **32 logged-in users** — a classroom that shares
-one engine. Delete it and every example still runs.
+one engine. The document limit still written in it (`max_doc`) is not read any more. Delete it and every example still runs.
 
 It is bound to the directory names `PRJEDU_*` and `PRJDEV_*` (the `PRJPER_*` and `PRJHW_*`
 examples run on FREE), so
@@ -131,13 +128,13 @@ One line is the truth for the whole run, with what it leaves open right after it
 On FREE:
 
 ```
-XDB:LIC: enforced for this run: edition FREE, con 8 / dev 8 / cli 4, features off: cluster,rep,rpc,mcp,net,vision,sb,tenant
-XDB:LIC: documents allowed: 5
+XDB:LIC: enforced for this run: edition FREE, con 8 / dev 8 / cli 4, features off: cluster,rep,rpc,mcp,net,vision,sb,tenant,bacnet
 XDB:LIC: cluster,rep,rpc,mcp are not licensed: they work on LOCAL connections (loopback, non-IP) and are refused on remote ones
 XDB:LIC: net is not licensed: mail and file transfer (PRO.smtp / ftp / sftp) work at any address and are COUNTED, 20 operations a day
 XDB:LIC: vision is not licensed: 2 camera(s) (CON.cam with a real source; link: and none: are free)
 XDB:LIC: tenant is not licensed: a tenant process (xdb_roots="tenant") loads 2 root(s); a project process is not limited by roots
 XDB:LIC: sb is not licensed: 4 device(s) of PRO.ateis / aybus / visca / blertu
+XDB:LIC: bacnet is not licensed: 4 device(s) of PRO.bacnet
 ```
 
 Everything above those lines explains how the engine got there; everything it
@@ -150,7 +147,8 @@ running engine the same thing is one command away in the maintenance shell:
 XDB> ver
 ```
 
-and in script `LIC.list()` shows each count, used and refused.
+and in script `LIC.list()` shows each count, used and refused (`doc 9/-`: nine loaded, no limit),
+and how many connections were not counted.
 
 ## The decision is made at start
 
@@ -166,7 +164,7 @@ The practical consequence for you: **a new licence file means a restart.**
 |---|---|
 | `NOT STARTED -- 'rep' is refused on a REMOTE connection` | The locality rule — the peer is not on this machine |
 | `LIC: camera CN_C3 (usb:2) NOT STARTED -- licence feature 'vision' is not in edition FREE: 2 camera(s) allowed` | One unit too many. A `link:` view takes none; `con_rct` tries again |
-| A `<con>` late in the document never appears | `max_con` reached; connections are taken in document order |
+| A `<con>` late in the document never appears | The connection limit (`max_con`) is reached; connections are taken in document order, and the log names the one refused. Web servers, mounted services and databases take no slot |
 | `root 'GAMMA' NOT LOADED -- licence feature 'tenant' is not in edition FREE: a tenant process loads 2 root(s)` | A third customer's root in a tenant process; a project process has no such limit |
 | A device never polls, others do | the device limit reached (`max_ses`, shown as `dev`); devices are first come, first served |
 | `REJECTED` | The file was edited, so its signature no longer holds. FREE applies |

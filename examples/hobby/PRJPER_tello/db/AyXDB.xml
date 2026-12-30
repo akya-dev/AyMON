@@ -18,7 +18,8 @@
      point TEL/S00 at 192.168.10.1 - the README says where.
 
      Eight connections (three in the drone, five in the ground station)
-     and one camera: exactly the FREE edition's connection limit.
+     and one camera. Six of them count against the FREE edition's eight:
+     the web server and the MQTT mounted on it do not.
 
      Run:  run.bat,  then open  http://127.0.0.1:8090/
      ===================================================================== -->

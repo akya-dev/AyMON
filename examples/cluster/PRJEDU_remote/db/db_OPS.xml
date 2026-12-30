@@ -18,8 +18,7 @@
      asks for is queued onto that thread (REQ, below). Do not read another node
      from a chain that runs on a connection's thread or the document's own.
 
-     Four connections, three documents with the root: inside FREE. The remote
-     document takes no licence slot here. RPC is not in FREE but works on local
+     Four connections: inside FREE. RPC is not in FREE but works on local
      connections.
      ===================================================================== -->
 <xdb id="OPS/S00" xdb_lib="AyPRO" xdb_log="4" log_cfg="0x39C0" log_lnk="%PRJ%/log/%TID%_OPS.log"

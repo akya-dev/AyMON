@@ -279,5 +279,5 @@ rmdir /s /q db\db_ST1.rtu
 
 ## Licence
 
-No licence is needed. The example uses 2 documents, 4 connections (broker, shell, page, metrics),
-3 devices and 1 user; FREE allows 5, 8, 8 and 4. The RTUs' device logins take no user slot.
+No licence is needed. The example uses 3 connections (broker, shell, metrics; the page is not
+counted), 3 devices and 1 user; FREE allows 8, 8 and 4. The RTUs' device logins take no user slot.

@@ -19,7 +19,7 @@
      db_PLT_solution.xml is one way to fix all seven; AyXDB_solution.xml
      runs it (run_solution.bat). Try it yourself first.
 
-     Two connections, two documents: inside the FREE edition.
+     Two connections: inside the FREE edition.
 
      Run:  run.bat,  then open  http://127.0.0.1:8101/
      ===================================================================== -->

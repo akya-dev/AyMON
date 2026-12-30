@@ -43,6 +43,7 @@ connection that starts, logs nothing and never talks.
 |---|---|---|
 | `CON.tcp` | a TCP socket | `PRJEDU_modbus`, `PRJEDU_web`, `PRJEDU_mqtt`, `PRJEDU_telnet`, `PRJEDU_opcua` |
 | `CON.udp` | datagrams | `PRJEDU_snmp` (both ends) |
+| `CON.bip` | BACnet/IP's UDP socket: one for all devices, with the search by broadcast | [the reference](reference/09_Connection_and_Protocol_Types.md#conbip) |
 | `CON.tls` | TCP with TLS: the listener holds the certificate | `PRJEDU_web` (8443), `PRJEDU_telnet` (2324) |
 | `CON.ws` / `CON.wss` | a WebSocket, which is what a browser can open | `PRJEDU_web`, `PRJEDU_rep` |
 | `CON.ser` | a serial port | — (same `PRO.modbus` above it, with `pro_mod="RTU"`) |
@@ -61,7 +62,7 @@ both at once.
 
 | | |
 |---|---|
-| Field | `PRO.modbus` (TCP, RTU, ASCII; both roles), `PRO.snmp` (a manager, v1, v2c, v3), `PRO.opc` (an OPC UA client), `PRO.mqtt` (broker and client), `PRO.rfid`, `PRO.gpio`, `PRO.reg` |
+| Field | `PRO.modbus` (TCP, RTU, ASCII; both roles), `PRO.snmp` (a manager, v1, v2c, v3), `PRO.opc` (an OPC UA client), [`PRO.bacnet`](reference/09_Connection_and_Protocol_Types.md#probacnet) (BACnet/IP: a client, and the engine as a device), `PRO.mqtt` (broker and client), `PRO.rfid`, `PRO.gpio`, `PRO.reg` |
 | Web | `PRO.http` (files and `.ayp` pages), `PRO.rest`, `PRO.soap`; `PRO.mqtt` over `CON.ws` for a browser's live values |
 | Engines | `PRO.rep`, `PRO.clt`, `PRO.rpc` (`10_Two_Engines`), `PRO.bridge` |
 | People and assistants | `PRO.telnet` (a maintenance shell), `PRO.mcp` (AI assistants, `PRJEDU_mcp`) |
@@ -71,7 +72,7 @@ both at once.
 | Your own | `PRO.raw` |
 
 A connection type or a protocol in a module is attached by its first use, with no
-`xdb_lib`: `AyLIB_net`, `AyLIB_vision`, `AyLIB_hw`. **Deploy `AyPRO*.dll` and
+`xdb_lib`: `AyLIB_net`, `AyLIB_vision`, `AyLIB_hw`, `AyLIB_bacnet`. **Deploy `AyPRO*.dll` and
 `AyLIB*.dll` together**, and on Linux every `lib*.so`.
 
 ---
@@ -111,7 +112,7 @@ gives the pages a login (`06_Access_and_Safety.md`).
 
 The difference decides whether a block needs a clock:
 
-* **Polled protocols** — Modbus, SNMP, OPC UA. The block is a request and it
+* **Polled protocols** — Modbus, SNMP, OPC UA, BACnet. The block is a request and it
   needs a timer:
 
   ```xml
@@ -135,6 +136,10 @@ The difference decides whether a block needs a clock:
   there is news. `PRJEDU_opcua` polls and subscribes the same value side by
   side, and gives the subscription a connection of its own because that wait
   held the poll up on a shared one.
+
+  BACnet does both in one block: with `pro_fni="cov"` the device sends what
+  changes, and a slow poll (`evt_per="30"`) stays to repair what was lost and to
+  renew the subscription.
 
 * **Server protocols** — HTTP, REST, telnet, an MQTT broker. Nothing is polled:
   a request arrives and a hook answers it (`pro_onreq`, `pro_oncmd`,

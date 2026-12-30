@@ -21,6 +21,7 @@ tables are not comparable. How it was measured is [at the end](#how-it-was-measu
 | Sessions one engine holds, all of them answered | **250,000 on Linux, 100,000 on Windows** | [where that ends](#how-many-sessions-one-engine-holds) |
 | XPath: count by attribute, 11 MB document | **5.0 ms** | pugixml 5.7, libxml2 66 |
 | A script rule (scale, clamp, alarm) | **0.15 µs** | QuickJS-ng 0.28, CPython 0.10, Lua 0.03 |
+| The same rule on six threads of one document | **29 million turns/s, 4.3 times one thread** | CPython 11 million, 1.1 times |
 | JSON writing, a small message | **4.0 µs** | nlohmann 1.1, RapidJSON 0.5 |
 
 ## HTTP server
@@ -141,9 +142,10 @@ An 11 MB plant document; milliseconds, lower is better.
 | XPath: `starts-with` | **4.6** | 6.9 | 79 |
 | XPath: a predicate with `or` | **15** | 12 | 168 |
 
-The engine's tree is typed and may be read and written by many threads at once; pugixml's and
-libxml2's are not, so with threads they stand behind one lock. Eight threads that query while a
-ninth wants to write 10,000 values a second:
+The table above is one thread. **AyMON's tree may be read, queried and written by many threads at
+once**: the locks are inside it, one on each element, and a query or a script needs none of its own.
+pugixml and libxml2 allow many readers of one document, but a write needs a lock that you add. Eight
+threads that query while a ninth wants to write 10,000 values a second:
 
 | | **AyMON** | pugixml + lock | libxml2 + lock |
 |---|---|---|---|
@@ -165,6 +167,20 @@ Nanoseconds for one turn of the loop, lower is better. All of them are interpret
 | scale, clamp and alarm: one rule | **154** | 281 | 65 | 29 | 102 |
 
 Lua is ahead in most rows; a JIT (Node.js as it normally runs) is faster than every interpreter here.
+
+That table is one thread. **AyMON runs the scripts of one document on many threads at once**: the
+functions, the document tree and the built-in functions are shared, and there is no global lock. The
+other engines run one thread at a time in one interpreter; to use more cores you start one
+interpreter per thread, each with its own data. (CPython has a build without its global lock; this
+is the usual one.) The same function on more and more threads, millions of turns a second:
+
+| Threads | 1 | 2 | 4 | 6 | gain with 6 |
+|---|---|---|---|---|---|
+| **AyMON**: the rule of the last row | **6.7** | **13.2** | **21.8** | **29.0** | **4.3 times** |
+| **AyMON**: the same rule, its value read from the document and its result written back | **0.55** | **1.0** | **1.6** | **2.0** | **3.6 times** |
+| CPython 3.11: the rule, threads of one interpreter | 9.7 | 10.9 | 10.7 | 10.9 | 1.1 times |
+
+In the second row every thread has its own pair of elements, all in one document.
 
 ## Polling devices
 

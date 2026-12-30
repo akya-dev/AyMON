@@ -1061,12 +1061,14 @@ and `refused`. **Engineer and above**; below that it answers undefined.
 
 ```js
 JSON.stringify(LIC.list()[0])
-// {"product":"AyMON","module":"AyPRO","state":"PRJ","source":"core","edition":"EDU",
+// {"product":"AyMON","module":"AyPRO","state":"OKY","source":"core","edition":"EDU",
 //  "lic_id":"AKYA-2026-000002","customer":"AyMON education use","akya":true,
-//  "reason":"issued for project 'PRJEDU', this one is '..'",
-//  "used":"doc 1/5 con 0/8 dev 0/8 cli 0/4 cam 0/2 sbdev 0/4",
-//  "refused":"doc 0 con 0 dev 0 cli 0 cam 0 sbdev 0"}
+//  "used":"doc 2/- con 2/8 dev 0/8 cli 1/32 cam 0/2 sbdev 0/4 bacnetdev 0/4",
+//  "refused":"doc 0 con 0 dev 0 cli 0 cam 0 sbdev 0 bacnetdev 0"}
 ```
+
+`-` is no limit. `con` leaves out web servers, services mounted on another listener and databases; an
+engine that has some says how many at the end of `used`: `.. | not counted: web 1 mounted 1 sql 0`.
 
 ### LIC.hostid
 

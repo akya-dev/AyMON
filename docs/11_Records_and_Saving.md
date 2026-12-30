@@ -96,7 +96,8 @@ PostgreSQL and SQLite it is the table's own unique key (`PRIMARY KEY (id)`, or
 | When | What happens |
 |---|---|
 | The database refuses the statement | the rows **wait** (1, 2, 4 … 30 s), one ERROR line a minute with the driver's text |
-| One row refused alone while others go in | that row is dropped, with one ERROR line |
+| One row refused alone while others go in | that row waits by itself and is tried again; refused a third time, it is dropped, with one ERROR line and the driver's text |
+| The table is locked, or the database is not reachable | nothing is dropped: all rows wait |
 | The waiting room is full | a record stays at its source and comes again |
 | The sink's document is demoted or stops | its waiting rows go back to their sources |
 

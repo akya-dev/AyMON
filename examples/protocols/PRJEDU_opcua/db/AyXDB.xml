@@ -25,7 +25,7 @@
 
      The page: http://127.0.0.1:8102/
 
-     Five connections, one document: inside the FREE edition.
+     Five connections: inside the FREE edition.
      ===================================================================== -->
 <xdb id="XDB" xdb_lib="AyPRO" xdb_log="4" log_cfg="0x39C0" log_lnk="%PRJ%/log/XDB.log"
      sta="0x0300" tid="S01">

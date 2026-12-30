@@ -153,7 +153,7 @@ that works is quiet: `xdb_log="7"` on the `<con>` shows every `M-Q` and `M-R` ([
 | Which engine this is | the first lines: `Version: 4.3.4.646` |
 | What the licence decided | `XDB:LIC: enforced for this run:` ([What is free](04_Licensing.md)) |
 | Whether something was refused | `ALERT` (a write `xdb_acl` refused), `ERROR` lines naming an element |
-| A `<con>` that never came up | `NOT STARTED`, or `have pro_con="X" -- that <con> was not created` at the start of the document |
+| A `<con>` that never came up | `NOT STARTED`, or `have pro_con="X" -- that <con> was not created` at the start of the document. A `<con>` whose settings were refused also stands in ALARM (`sta` `0x0348`): correct the field the line before names, then write its `sta` `0x0000` and `0x0303` |
 | A function name that is wrong | `CallScopeFunction: ... function 'X' not found` (before 4.3.4.647, `fonksiyonu bulunamadı`). **It stops the rest of that `xdb_fnc` list**, so every connection after it is missing too: read the first such line, not the last |
 | A misspelt attribute or class | `the engine has no attribute 'X' -- did you mean 'Y'?` at the start of the document (engine 4.4.6.953); `AyXDB -check` lists them all ([The element tree](01_The_Element_Tree.md#a-name-the-engine-does-not-know)) |
 | Memory | `AyXDB.Listen: Memory usage: <peak>K (now <set>K, private <private>K)`, once a minute |
@@ -169,8 +169,31 @@ anything. On a console, CTRL-X opens the same prompt with the engine's own right
 ## Stopping
 
 CTRL-C stops the engine in order: documents, connections, safe levels on pins, a clean last log
-line. Killing the process does none of that (`09_Pins_and_Buses`). A document can be stopped on
-its own by writing its `<doc>`'s `sta`.
+line. Killing the process does none of that (`09_Pins_and_Buses`).
+
+**One document, while the engine runs.** Write the document's own `sta`, the one on its `<xdb>`
+(from engine 4.4.6.993):
+
+```js
+evt.SetValue("doc('LINE/L1')/xdb/@sta", 0x0000);   // stop it: its connections, threads and child documents too
+evt.SetValue("doc('LINE/L1')/xdb/@sta", 0x0303);   // start it: loaded again from its file
+```
+
+The start reads the XML and the scripts again, so this is also how an edited file is put to use without
+stopping the plant's other documents. Values that were only in memory are the file's again; saved and
+durable ones ([13_Durable_Documents](13_Durable_Documents.md)) stay. A file that does not load changes
+nothing: the document stays stopped and an `ERROR` line says why. The parent document's log has the result:
+
+```
+XDB.restart: 'LINE/L1' started again -- loaded in 7 ms, started in 2 ms
+```
+
+To hold a document and keep every value, write `0x0202`, then `0x0303`. The engine's root document
+starts with the engine only, a project root with `HOST.reload`. Writing the `sta` of the `<doc>` line
+while the engine runs does nothing: that one is read at the load.
+
+A `<con>` or `<thr>` takes the same commands on its own `sta`, one that the file has switched off
+(`sta="0x0000"`) included.
 
 Run one project per process: each has its own log, licence (`-lic:`, [What is free](04_Licensing.md)) and working
 directory. Before a machine is left to run unattended, see `06_Access_and_Safety` for what must

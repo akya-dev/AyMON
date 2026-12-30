@@ -143,9 +143,8 @@ with `try.py` making the calls an assistant makes (not with an assistant):
 
 ## Licence
 
-**Seven connections**: the robot's two, the cell's four, the MCP endpoint,
-in four documents. The FREE edition allows eight connections and five
-documents (since engine 4.3.4.561; before it six and four, and one connection
-was refused without the EDU licence), so this example runs with no licence at
-all. MCP itself is not in FREE, but works on local connections (127.0.0.1),
+**Five of the FREE edition's eight connections**: the robot's two, the cell's
+two to the robot, the MCP endpoint. The page's two, the web listener and the
+live values mounted on it, are not counted, so this example runs with no
+licence at all. MCP itself is not in FREE, but works on local connections (127.0.0.1),
 which is all this example uses.

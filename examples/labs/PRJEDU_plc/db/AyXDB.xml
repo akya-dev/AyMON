@@ -20,7 +20,8 @@
      also opens the machine's own port, 8094, for the picture of the line
      and the buttons.
 
-     Six connections: exactly the FREE edition's limit.
+     Two of the six connections count against the FREE edition's eight: the
+     web servers and the MQTT mounted on them do not.
 
      Run:  run.bat,  then open  http://127.0.0.1:8093/
      ===================================================================== -->

@@ -522,8 +522,9 @@ function onparse(exc)
 ```
 
 `CODEC.HEX_dec` and `HEX_enc` are how a script builds and reads binary: an
-array of numbers is **not** a byte source, and a byte in a copied buffer
-cannot be written through its index. Returning `RES.INF_SUB_CONTINUE` after
+array of numbers is **not** a byte source. A buffer in a variable is written
+where it stands: `b[0] = 0x30`, `b.push(CODEC.HEX_dec("0b02"))`
+([Buffer](reference/01_Language.md#buffer)). Returning `RES.INF_SUB_CONTINUE` after
 setting `exc.buf_recv.nxt` asks for more bytes instead.
 
 Four things catch everyone:

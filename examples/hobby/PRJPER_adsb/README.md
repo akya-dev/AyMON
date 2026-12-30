@@ -190,5 +190,6 @@ Three things the measuring found, all fixed:
 
 ## Licence
 
-Four connections and three documents: inside the FREE edition's limits,
-it runs without a licence.
+Two of its four connections count (the receiver and the station that listens
+to it; the page's two do not): inside the FREE edition's eight, it runs
+without a licence.

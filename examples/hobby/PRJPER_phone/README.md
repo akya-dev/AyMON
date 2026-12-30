@@ -33,7 +33,8 @@ On Linux the same example starts with `./run.sh` (the engine in
 | `http://127.0.0.1:8111/` | the dashboard, on this PC | role 3: also move the alarm limits, buzz a phone, reset a drop |
 
 One document, `PHN/S00`, and four connections: a listener and its MQTT link
-for each door. FREE allows six.
+for each door. None of them counts against the FREE edition's eight: a web
+listener and what is mounted on it are free.
 
 ![A sketch: phones open phone.html over Wi-Fi on https 8110 and publish one line every 0.2 s to IN; the engine files it, makes the phone's elements with their classes and alarms; the dashboard on 127.0.0.1:8111 writes limits, buzz and reset as role 3](www/flow.svg)
 

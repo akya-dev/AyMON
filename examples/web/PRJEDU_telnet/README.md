@@ -39,11 +39,12 @@ level 30 %, pump off, mode auto, step 16  (you are admin, role 7)
 SHL/S00> evt.GetValue("id('LEVEL')/@sta")
 0x0343
 SHL/S00> ver
-platform : 4.3.4 build 446
+platform : 4.4.6 build 993
+AyDATA   : 4.4.6.988
 document : SHL/S00
-log file : C:\AyMON\AyMON\examples\web\PRJEDU_telnet\log\SHL-20260922_235809.log
-licence  : AyMON EDU, 'AyMON education and personal use', lic_id AKYA-2026-000002 -- OKY
-limits   : doc 2/4 con 2/8 ses 0/32 cli 1/4 (refused: doc 0 con 0 ses 0 cli 0)
+log file : C:\AyMON\AyMON\examples\web\PRJEDU_telnet\log\SHL-20261229_155935.log
+licence  : AyMON EDU, 'AyMON education use', lic_id AKYA-2026-000002 -- OKY
+limits   : doc 2/- con 2/8 dev 0/8 cli 1/32 cam 0/2 sbdev 0/4 bacnetdev 0/4 (refused: doc 0 con 0 dev 0 cli 0 cam 0 sbdev 0 bacnetdev 0)
 SHL/S00> log on 4
 log follow ON: SHL/S00, level <= 4 ('log off' to stop)
 SHL/S00>
@@ -248,6 +249,6 @@ for a *running* engine, not a rescue channel for a wedged one.
 
 ## Licence
 
-Two connections, two documents, one logged-in user: well inside FREE. Telnet
+Two connections and one logged-in user: well inside FREE. Telnet
 is a FREE feature — a maintenance shell is not something you should have to
 buy to diagnose an installation.

@@ -19,7 +19,7 @@ There are two modes, chosen by the host:
 |---|---|---|
 | For | several projects of **one owner**: a plant's lines, an integrator's sites on one server | projects of **different customers** on one server: the hosting product |
 | A root may | do what a single project may: listen on its own ports, use any protocol, run Python, read any file it is allowed to | only what the host allows it (below): no port of its own, listed protocols, listed destinations, its own directory |
-| Licence | not limited by roots: every root's documents, connections, devices and users count like one project's | feature `tenant`: 2 roots without it, `max_root` with it |
+| Licence | not limited by roots: every root's connections, devices and users count like one project's | feature `tenant`: 2 roots without it, `max_root` with it |
 
 ---
 
@@ -220,9 +220,9 @@ HOST.remove('ACME', 1);               // gone, with its directory
 
 ## The licence
 
-A **project** process is counted like one big project: FREE's 5 documents hold the process root and
-four one-document roots, and every root's connections, devices and users add up against the same
-numbers (`04_Licensing.md`).
+A **project** process is counted like one big project: every root's connections, devices and users add
+up against the same numbers (`04_Licensing.md`). Documents are not limited, and neither the host's web
+listener nor the pages the roots mount on it are counted.
 
 A **tenant** process also counts its roots: feature `tenant`. Without it — FREE included — it loads
 **2 roots**, enough to try the isolation; the third is not loaded and one line says so:

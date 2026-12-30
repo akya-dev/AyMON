@@ -264,6 +264,6 @@ the two tuning measurements in section 2 marked 4.3.4.485.
 
 ## Licence
 
-**Five connections** (three to the machine, the page and its live values)
-and one document: inside the **FREE** edition. asyncua is LGPL-3.0-or-later and is
+**Three connections** and three devices, all to the machine: inside the
+**FREE** edition; the page and its live values are not counted. asyncua is LGPL-3.0-or-later and is
 not part of this repository — `setup` fetches it from PyPI.

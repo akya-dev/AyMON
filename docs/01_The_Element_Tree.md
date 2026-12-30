@@ -169,7 +169,9 @@ Two consequences worth knowing:
   `sta`. That is why an alarm raised at one engine arrives at a mirrored engine
   for free — see `PRJEDU_rep`.
 * **To stop a running connection write `0x0000` or `0x0100`.** Writing
-  `0x0300` to something already running is not a stop.
+  `0x0300` to something already running is not a stop. `0x0303` starts it
+  again; after `0x0000` it reads its settings anew. The same two commands on a
+  document's `<xdb>` stop it and load it again from its file (`12_Keeping_It_Running`).
 * **Do not compare a whole `sta` with a number.** Connections, threads and
   documents show their own health in the alarm bits, so a running thread with a
   warning reads `0x0347`. Test the run state: `(sta & 0x0003) == 3`. See

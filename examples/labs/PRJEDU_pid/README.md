@@ -191,4 +191,5 @@ limit (the board's own, a thermal fuse) — a PID in software is not one.
 
 ## Licence
 
-Two connections, three documents: well inside FREE.
+Nothing here takes a slot of FREE's numbers: the page's two connections, a web
+server and the live values mounted on it, are not counted.

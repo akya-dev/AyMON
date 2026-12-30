@@ -24,7 +24,7 @@
      A shift here lasts EIGHT MINUTES (SHIFT_S in db_OEE.xml), so a
      lesson sees several of them; everything else is in real seconds.
 
-     Five connections and three documents: inside the FREE edition.
+     Five connections: inside the FREE edition.
 
      Run:  run.bat,  then open  http://127.0.0.1:8100/
      ===================================================================== -->

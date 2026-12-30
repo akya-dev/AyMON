@@ -10,7 +10,7 @@
      Runs as it is on any machine: every bus says con_host="sim:..".
      With the parts wired, three lines in db_FAN.xml change: see the README.
 
-     Four connections, four devices, one document: inside the FREE edition.
+     Four connections, three devices: inside the FREE edition.
 
      Run:  run.bat  or  ./run.sh,  then open  http://127.0.0.1:8120/
      ===================================================================== -->

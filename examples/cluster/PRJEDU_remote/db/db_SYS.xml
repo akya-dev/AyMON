@@ -23,7 +23,7 @@
                            slow function holds every other call on the link.
                            One worker more than the slow calls you expect.
 
-     Six connections, two documents under the root: inside FREE. Cluster,
+     Six connections: inside FREE. Cluster,
      replication and RPC are not in FREE but work on local connections, which is
      all this example uses. Across machines they need a licence.
      ===================================================================== -->

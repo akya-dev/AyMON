@@ -2,12 +2,12 @@
 
 The script scopes that live in the engine modules beside the engine: `FILE` and `NET`
 (AyLIB_net), `IMG` and `CAM` (AyLIB_vision), `GPIO`, `I2C` and `SPI` (AyLIB_hw), `FLEET`
-(AyLIB_fleet, engine 4.4.5.889 and later). How a
+(AyLIB_fleet, engine 4.4.5.889 and later), `BACNET` (AyLIB_bacnet, engine 4.4.6.993 and later). How a
 module attaches, what a refusal looks like, who may call what, then every function. The
 pictures these functions work on are blobs ([Time, text and codecs](02_Time_Text_and_Codecs.md#blob),
 [Scripting](../03_Scripting.md#pictures-and-other-large-values-blobs)); the pins and
 buses are set up in XML ([Pins and buses](../09_Pins_and_Buses.md)). Every result below
-was measured on engine 4.4.2.702, on Windows.
+was measured on engine 4.4.2.702 (`FLEET` on 4.4.5.889, `BACNET` on 4.4.6.993), on Windows.
 
 * [How a module attaches](#how-a-module-attaches)
 * [FILE](#file)
@@ -17,6 +17,7 @@ was measured on engine 4.4.2.702, on Windows.
 * [I2C and SPI](#i2c-and-spi)
 * [NET](#net)
 * [FLEET](#fleet)
+* [BACNET](#bacnet)
 
 ---
 
@@ -32,6 +33,7 @@ project needs it.
 | AyLIB_vision | `IMG`, `CAM` | `CON.cam`, `PRO.cam`, `PRO.vision` | the first `IMG.*` / `CAM.*` call, or a camera `<con>` |
 | AyLIB_hw | `GPIO`, `I2C`, `SPI` | `CON.gpio`, `PRO.gpio`, `CON.i2c`, `CON.spi`, `PRO.reg` | the first call, or a `<con>` of its types |
 | AyLIB_fleet | `FLEET` | — (it serves a `PRO.mqtt` broker with `pro_topic_ver="1"`) | the first `FLEET.*` call, or `pro_mqtt_unk_auto` / `pro_mqtt_dsc_auto` on a broker |
+| AyLIB_bacnet | `BACNET` | `CON.bip`, `PRO.bacnet` | the first `BACNET.*` call, or a `<con>` of its types |
 
 The log says so once: `AyLIB: 'AyLIB_net' attached (module abi 1.3, core 1.3)`. To attach
 one at the start instead, name it on the **root** document:
@@ -84,9 +86,10 @@ That is why [PRJEDU_net](../../examples/data/PRJEDU_net/) makes its archive on a
 A big archive or heavy image work belongs on a worker thread (`evt_thr`), not on the
 document's own ([Timers and events](../02_Timers_and_Events.md)).
 
-**Help.** These scopes have no `help` key; the text is under `help_` and the first
-function's name: `FILE.help_list`, `IMG.help_decode`, `CAM.help_list`, `GPIO.help_chips`,
-`I2C.help_scan`, `SPI.help_sim`, `NET.help_ver`. `FILE.help` is `undefined`.
+**Help.** `BACNET` has its text under `help`, as the engine's own scopes do: `BACNET.help`. The others
+have no `help` key; the text is under `help_` and the first function's name: `FILE.help_list`,
+`IMG.help_decode`, `CAM.help_list`, `GPIO.help_chips`, `I2C.help_scan`, `SPI.help_sim`,
+`NET.help_ver`. `FILE.help` is `undefined`.
 
 ---
 
@@ -1116,4 +1119,70 @@ FLEET.login("CN_MQ", "ST1/$R04")
 //  "renewed":0,"disabled":0,"saved":1}
 FLEET.login("CN_MQ", "ST1/$R04", {off: 1})
 // {"ok":1,"key":"ST1/$R04","usr":"rtu.PUMPS.ST1.R04","pfx":"PUMPS/ST1/$R04","renewed":1,"disabled":1,"saved":1}
+```
+
+---
+
+## BACNET
+
+Tools for a BACnet/IP network (engine 4.4.6.993 and later). The devices themselves are connections:
+`<con xdb_fnc="[CON.bip,PRO.bacnet]">` ([CON.bip](09_Connection_and_Protocol_Types.md#conbip),
+[PRO.bacnet](09_Connection_and_Protocol_Types.md#probacnet)). `con` is the id of a **client** `<con>`
+of the same document, and it has to be running: any other is refused
+(`BACNET.nets: 'NOPE' is not a client <con> with CON.bip of this document`).
+
+Both `gen` and `nets` hold their thread for the whole time they wait for answers. Call them once, from
+an element with an `evt_thr` of its own, never in a chain that polls.
+
+### BACNET.gen
+
+`BACNET.gen(con, file[, first, last[, seconds]])` → text
+
+Searches for devices, asks each one for its objects, their names, descriptions and units, and writes a
+**draft** of the project: a `<dev>` per device, a `<bi>` per 50 points, an `<io>` per point.
+
+| Argument | Meaning |
+|---|---|
+| `file` | where the draft goes; macros are expanded. An earlier draft is written over, any other file is not (`.. is there and is not a draft of BACNET.gen -- not written over`) |
+| `first`, `last` | only devices with these numbers; missing: all |
+| `seconds` | how long the devices have to answer the search, 1 … 60; missing: 3 |
+
+```js
+BACNET.gen("CN_BAC", "%DB%/draft.xml", 4001, 4001, 1)
+// "BACNET.gen: 1 device(s), 3 point(s) -> C:\..\db\draft.xml"
+```
+
+```xml
+<dev id="D4001" desc="CN_BDEV, AKYA, AyMON" pro_con="CN_BAC" pro_adr="4001" ..>
+  <bi id="D4001_B1" .. evt_fnc="[PRO.pol]" evt_cfg="0x0002" evt_per="10" .. pro_bac_sf="1">
+    <io id="D4001_AI1" pro_adr="AI:1" desc="S_T - Supply air [°C]" pro="" pro_typ="0x1304" ../>
+    <io id="D4001_BO1" pro_adr="BO:1" desc="S_FAN" .. pro_fnc="[PRO.out]" pro_bac_pri="16" ../>
+```
+
+**The project is not changed**: copy out of the draft what you need, delete the points nobody reads and
+set `evt_per`. Analog, binary and multi-state objects become points; outputs can be written, at priority
+16, values are only read. Schedules, logs and a maker's own objects are left out and counted in a
+comment. A device takes no place in the licence while it is only looked at. A run ends after 10 minutes
+at most.
+
+### BACNET.nets
+
+`BACNET.nets(con[, seconds])` → array
+
+The networks this connection can reach: `[{net, router}]`. `router` is the address that leads there, `""`
+for the network this computer is on, when a device there knows its number. Waits `seconds`, 1 … 60, 3 if
+missing.
+
+```js
+BACNET.nets("CN_BAC", 1)    // [{"net":2001,"router":"127.0.0.1:47931"}]; [] when no router answered
+```
+
+### BACNET.test
+
+`BACNET.test()` → text
+
+The module's own checks of its encoding; sends nothing.
+
+```js
+BACNET.test()    // "BACNET.test: 262 checks, 0 failed: OK"
 ```

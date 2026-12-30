@@ -252,8 +252,8 @@ var s = evt.GetValue("doc('LINE/L1')/api.snap()");        // a function there, o
 evt.GetValue("doc('LINE/L1@CN_S02')/id('COUNT')/@val");   // this connection, even when it is loaded here
 ```
 
-A `<doc rpc_con>` creates nothing here: no document object, no thread, no log file,
-no licence slot (the node that has it counts it). A document loaded here is always
+A `<doc rpc_con>` creates nothing here: no document object, no thread, no log file.
+A document loaded here is always
 local and costs nothing extra. Every `*Value` command crosses, on `xdb.` and on
 `evt.`. `ForEach`, `GetElement` and subscriptions do not, and neither does any `#`
 address, a blob or a buffer.

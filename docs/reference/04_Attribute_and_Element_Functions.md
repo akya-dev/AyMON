@@ -137,6 +137,10 @@ written: value AND `<atr>_and`.
 Writing 255 stores 15. Without `val_and` the value is stored as written (255) with a
 `NOTICE` line. Integer attributes only: on a float (`0x1308`) 255.7 stored **0**.
 
+A text beside a bit function counts as the number at its head, however long it is: "12 items" is 12,
+"n/a" is 0. The same goes for `ATR.or`, `ATR.xor`, the `MSK` list of [ATR.map](#atrmap), `IF.and` and
+`ALM.onand`.
+
 ### ATR.or
 
 **Reads:** `<atr>_or`. **Changes:** value OR `<atr>_or`. `val_or="0xF0"`, 15 written →
@@ -221,8 +225,9 @@ Value history is [HIS.val](07_SQL_History_Files_and_Cluster.md#hisval).
 
 Meant to hand the parts of a buffer to the child elements, as
 [PRO.inp](05_Alarms_Conditions_and_Protocol_Chains.md) does for a protocol block.
-Measured: a byte or word buffer written from script (`Buffer.create` and
-`Buffer.put`, `CODEC.HEX_dec`) reached no child — all stayed 0. Use `PRO.inp`.
+Measured: a word buffer written from script (`[0x1234, 5]`) into a `<bi pro_typ="0xD412">` gave its
+two `<io>` 4660 and 5. The `<bi>` must be RUNNING: one that no connection polls needs its `sta` written
+`0x0303` first.
 
 ### ATR.cnv
 
@@ -357,8 +362,8 @@ element. *Skips updates.*
   matched; class-typed, 3 found the item with 1 and 6 the item with 4.
 * `map_key="grp"` keeps only the items whose `grp` equals the element's `grp`
   (`grp="B"`: `B-one`, not `A-one`).
-* Not found: the script in `<atr>_map_onfail` runs — **twice per miss** (measured
-  with a counter).
+* Not found: the script in `<atr>_map_onfail` runs, once per miss (before
+  4.4.6.965 twice).
 * The list is found by id anywhere in the document.
 
 In a `pro_fnc` ([VAL.map](#valmap)) it matches on `pro` and copies `val`:
@@ -797,6 +802,16 @@ The link may hold variables, replaced at every call:
 above, and `{=evt.valn*2}` became empty. Write `{=2*evt.valn}`. `{=evt.src.id}` is
 always empty.
 
+**An address that names nothing** (a wrong id, a document that is not there) writes nothing, the
+chain goes on, and it is said once, not at every write:
+
+```
+XDB.put: id('P1')/@val: val_xdb_put_lnk 'id('NOPE')/@val' names no element -- nothing written
+```
+
+The reason stands in the element's `<atr>_xdb_<function>_err` (`val_xdb_put_err`, `val_xdb_add_err`,
+`val_xdb_get_err` ..) as long as it lasts; it is empty again once the address works.
+
 ### XDB.get
 
 **Reads:** the value at `<atr>_xdb_get_lnk`. **Writes:** it to the attribute named in
@@ -804,8 +819,10 @@ always empty.
 being written**.
 
 `KEY` above, "K2" written → `out` = "two" (`<item id="K2" txt="two"/>`). Without
-`val_xdb_get`, "K1" written → `val` = "one". **An address that finds nothing replaces
-the value with an empty one**: "abc" written with `id('NOPE')` stored "".
+`val_xdb_get`, "K1" written → `val` = "one". An address that names nothing **keeps the value**, and
+the attribute in `<atr>_xdb_get` keeps its own: "abc" written with `id('NOPE')` stays "abc", with the
+reason in `val_xdb_get_err`. (Before 4.4.6.968 it stored "".) An attribute an existing element does not
+have reads as an empty one: 0 or "".
 
 ### XDB.put
 

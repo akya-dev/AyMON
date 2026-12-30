@@ -428,5 +428,6 @@ next line lists every directory this Python looked in.
 
 ## Licence
 
-Two connections, two documents: well inside FREE. The Python module and the
+Nothing here takes a slot of FREE's numbers: the page's two connections, a web
+server and the live values mounted on it, are not counted. The Python module and the
 image plug-in report themselves as free.

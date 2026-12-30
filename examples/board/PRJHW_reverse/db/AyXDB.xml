@@ -10,7 +10,7 @@
 
      HC-SR04's ECHO is 5 V: through a divider, see the README.
 
-     Four connections, three devices, one document: inside the FREE edition.
+     Four connections, three devices: inside the FREE edition.
 
      Run:  run.bat  or  ./run.sh,  then open  http://127.0.0.1:8122/
      ===================================================================== -->

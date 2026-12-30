@@ -808,9 +808,18 @@ Not in the help. Calls a script function by its name with the arguments given â€
 ### xdb.sta
 
 Reading gives the document's `sta`. Writing (`xdb.sta = 0x0100`) sets its command,
-later, on the document's thread: measured, `xdb.doc('PLANT/S00').sta = 0x0100` stopped
-that document (read `0x0100` 1.5 s later) and writing `0x0300` back did not start it
-again within 2 s. Do not switch documents from a script this way.
+later, on the document's thread. The same is `SetValue("doc('X')/xdb/@sta", ..)`.
+
+| Written | Does |
+|---|---|
+| `0x0000`, `0x0100` | stops the document, its connections, threads and child documents |
+| `0x0303` | starts it. A stopped document is **loaded again from its file**: a value that was only in memory (measured: 42) is the file's (1) again |
+| `0x0202` | pauses it; `0x0303` then goes on with every value kept (measured) |
+
+The write goes through the `xdb_acl` of the `<xdb>`. A script keeps `d = xdb.doc('X')` across a restart:
+it means the document that is loaded now. The engine's root document cannot be started this way, and
+stopping it stops the whole project. Starting a stopped document needs engine 4.4.6.993; before, only a
+restart of the engine did it.
 
 ---
 
@@ -1538,8 +1547,8 @@ nibble into the value `sta_lnk` names, at nibble `sta_lnk_idx`, with `MskValue` 
 other nibbles are kept. Several elements can report into one value, one nibble each: the
 status word of a device or a panel. To count alarms up a building use
 [ALM.up](05_Alarms_Conditions_and_Protocol_Chains.md#almup).
-`sta_lnk` may hold `{=...}` placeholders. A failed write is one `NOTICE` line
-(`STA.lnk: write failed, address = ...`). An older form, `sta_lnk_cfg`, writes chosen
+`sta_lnk` may hold `{=...}` placeholders. An address that names nothing is one `WARN` line, with the
+reason in `sta_lnk_err` until it works. An older form, `sta_lnk_cfg`, writes chosen
 states as bits.
 
 ```xml

@@ -19,8 +19,8 @@ where it is behind: [Performance](docs/20_Performance.md).
 - **One command, nothing to install.** Every example here starts with
   `run.bat` or `./run.sh` — no licence, no hardware, no database. The
   machines they talk to come with them, simulated.
-- **Protocols as configuration.** Modbus, OPC UA, MQTT, SNMP, SQL, HTTP /
-  REST and WebSocket, with TLS, are elements in the XML, not code to write.
+- **Protocols as configuration.** Modbus, OPC UA, BACnet/IP, MQTT, SNMP, SQL,
+  HTTP / REST and WebSocket, with TLS, are elements in the XML, not code to write.
 - **Two engines, one job.** Replication, and a cluster that fails over: kill
   the master and the spare carries on from the same unit within a second or two.
   A third engine reads and writes that job with one line of script, and never
@@ -31,11 +31,11 @@ where it is behind: [Performance](docs/20_Performance.md).
   systems: one of them follows more than 1 800 devices and 270 000 points on
   three nodes. See
   [In the field](docs/08_In_the_Field.md).
-- **Small.** One executable and a few libraries: 4.4 MB for the core on
-  Windows, 9.3 MB with every optional module. See
+- **Small.** One executable and a few libraries: 4.7 MB for the core on
+  Windows, 10.1 MB with every optional module. See
   [what the engine is made of](#what-the-engine-is-made-of).
 - **Free to run.** The FREE edition never expires and allows production use
-  within 5 documents, 8 connections, 8 devices and 4 logged-in users.
+  within 8 connections, 8 devices and 4 logged-in users.
 - **On a microcontroller: [AyMONmini](https://docs.aymon.ca/mini/)** — the same runtime and script engine on an ESP32-S2 or ESP32-S3, installed from the browser. [Try it without a board](https://mini.demo.aymon.ca/).
 
 <table>
@@ -266,23 +266,24 @@ with Ctrl-C.
 ## What the engine is made of
 
 `bin/` holds the whole engine: one executable and a few libraries. The core,
-`AyXDB`, `AyDATA` and `AyPRO`, is 4.4 MB on Windows and 6.9 MB on Linux; with
-every optional module it is 9.3 MB on Windows and 14.1 MB on Linux. A module is
+`AyXDB`, `AyDATA` and `AyPRO`, is 4.7 MB on Windows and 7.3 MB on Linux; with
+every optional module it is 10.1 MB on Windows and 15.2 MB on Linux. A module is
 loaded only when a project uses it.
 
 | File | What it is | Windows x64 | Linux x64 | Lines of code |
 |---|---|---:|---:|---:|
 | `AyXDB` (`.exe`) | the process: loads the engine, runs the console | 90 KB | 145 KB | 1 563 |
-| `AyDATA` | values and types, the XML document tree with its XPath, JSON | 963 KB | 1.24 MB | 34 798 |
-| `AyPRO` | the engine: events, threads and queues, connections and protocols, scripting, SQL, cluster and replication, several projects in one process | 3.39 MB | 5.49 MB | 135 161 |
-| | shared by `AyXDB` and `AyPRO`: the log, utilities, the thread base | | | 3 603 |
+| `AyDATA` | values and types, the XML document tree with its XPath, JSON | 968 KB | 1.24 MB | 35 019 |
+| `AyPRO` | the engine: events, threads and queues, connections and protocols, scripting, SQL, cluster and replication, several projects in one process | 3.66 MB | 5.94 MB | 142 134 |
+| | shared by `AyXDB` and `AyPRO`: the log, utilities, the thread base | | | 3 666 |
 | `AyLIB_net` | mail, FTP and SFTP, file and ZIP functions | 345 KB | 598 KB | 4 069 |
 | `AyLIB_vision` | cameras and image functions | 487 KB | 839 KB | 9 036 |
-| `AyLIB_hw` | a board's GPIO, PWM, I²C and SPI | 195 KB | 393 KB | 6 567 |
-| `AyLIB_Python311` / `313` | Python scripts, one module per Python version | 311 / 317 KB | 523 / 515 KB | 2 246 |
+| `AyLIB_hw` | a board's GPIO, PWM, I²C and SPI | 199 KB | 397 KB | 6 733 |
+| `AyLIB_Python311` / `313` | Python scripts, one module per Python version | 322 / 327 KB | 534 / 534 KB | 2 382 |
 | `AyLIB_sec` | sealed secrets: passwords and keys kept as tokens in the files, opened only where they are used | 75 KB | 99 KB | 873 |
-| `AyLIB_host` | the host of several projects in one process: start, stop, add, remove, back up and update a project | 897 KB | 1.19 MB | 7 280 |
-| `AyLIB_opc` | the OPC UA client | 226 KB | 284 KB | 8 928 |
+| `AyLIB_host` | the host of several projects in one process: start, stop, add, remove, back up and update a project | 921 KB | 1.23 MB | 7 417 |
+| `AyLIB_opc` | the OPC UA client | 227 KB | 288 KB | 8 985 |
+| `AyLIB_bacnet` | BACnet/IP: a client for building controllers, and the engine as a BACnet device | 404 KB | 548 KB | 7 306 |
 | `AyLIB_xql` | XDB SQL: the documents asked with SQL, and the statements of PostgreSQL clients | 460 KB | 638 KB | 5 716 |
 | `AyLIB_mcp` | the MCP server: AI assistants read and, when allowed, write the plant over the Model Context Protocol | 145 KB | 158 KB | 3 060 |
 | `AyLIB_fleet` | a fleet of RTUs: adopted into a station document, merged, retired, given logins | 322 KB | 473 KB | 2 926 |
@@ -290,11 +291,11 @@ loaded only when a project uses it.
 | `AyPRO_odbc` | other databases, over ODBC | 25 KB | 36 KB | 927 |
 | `AyPRO_pgsql` | PostgreSQL without ODBC, over libpq | 33 KB | 48 KB | 1 115 |
 | `AyPRO_hid` | USB HID devices | 22 KB | – | 275 |
-| | the interfaces of the modules and plug-ins, and the update rules `AyLIB_host` shares with AySVC | | | 1 919 |
-| **All** | | **9.35 MB** | **14.09 MB** | **230 624** |
+| | the interfaces of the modules and plug-ins, and the update rules `AyLIB_host` shares with AySVC | | | 2 021 |
+| **All** | | **10.08 MB** | **15.17 MB** | **245 785** |
 
 On Windows the files are `.dll`, on Linux `lib….so`. The 64-bit ARM build is a
-little smaller: 6.2 MB for the core, 13.1 MB in all.
+little smaller: 6.6 MB for the core, 14.0 MB in all.
 
 Lines of code are AyMON's own C++, counted from the build projects of the 4.4.6
 sources, without blank and comment-only lines. They leave out the third-party
@@ -449,18 +450,20 @@ With no licence file at all, AyMON runs the **FREE** edition:
 
 | | FREE |
 |---|---|
-| documents | 5 |
-| connections (`<con>`) | 8 |
+| documents | no limit |
+| connections (`<con>`) to devices and other systems | 8 |
 | devices | 8 |
 | logged-in users | 4 |
-| protocols | Modbus, MQTT, HTTP/REST/SOAP, SNMP, OPC UA, RFID, bridge, SQL, telnet — and every plug-in |
+| protocols | Modbus, MQTT, HTTP/REST/SOAP, SNMP, OPC UA, BACnet/IP (4 devices), RFID, bridge, SQL, telnet — and every plug-in |
 
 FREE never expires, and it is also the edition for **personal use** — there is
 no separate personal licence. Within its limits you may run the engine for
 anything, commercial and production use included (`LICENSE`, Part B). Every
-example here runs on it: measured on all of them, the most any one uses is 4
-documents, 7 connections and 3 devices.
+example here runs on it: the most any one engine uses is 6 counted connections
+and 3 devices.
 
+- **Connections** go to devices and to other systems. The engine's own web
+  server, a service mounted on it and a database connection are not counted.
 - **Devices** are the `<dev>` elements the engine polls or writes — however
   they are connected; eight units behind one gateway are eight devices.
 - **Logged-in users** are people, not connections: one user with two browser

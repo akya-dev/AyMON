@@ -58,7 +58,8 @@
      roles 0-5 read, 6-7 everything. The elements that may be written
      open one more digit.
 
-     Four connections. FREE allows six.
+     None of the four connections counts against the FREE edition's eight:
+     two web servers and the MQTT mounted on each.
      ===================================================================== -->
 <xdb id="PHN/S00" xdb_lib="AyPRO" xdb_log="4" log_cfg="0x39C0" log_lnk="%PRJ%/log/PHN.log"
      xdb_start="main.start(evt);" sta="0x0300" sta_typ="0x142" thr_wrk="0" thr_per="100"

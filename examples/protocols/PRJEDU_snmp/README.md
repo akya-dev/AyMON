@@ -176,5 +176,5 @@ allowed to poll.
 
 ## Licence
 
-Four connections (two for the page), three documents: well inside FREE. SNMP is not a licensed
-feature.
+Two connections (the page's two are not counted) and one device: well inside FREE. SNMP is not a
+licensed feature.

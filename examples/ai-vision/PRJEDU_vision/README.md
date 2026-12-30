@@ -533,8 +533,8 @@ The page says "waiting for the camera". Look in `log\VIS-*.log` and
 
 ## Licence
 
-Six connections (the camera and its three views, the web server, MQTT), one
-device (`DV_SEN`), one document: inside FREE. Cameras are counted by the
+Four connections (the camera and its three views) and one device (`DV_SEN`):
+inside FREE; the web server and the MQTT mounted on it are not counted. Cameras are counted by the
 licence feature `vision`: without it two cameras with a real source may run
 (`file:`, `usb:`, `http:`); the three views are `link:` connections and are
 not counted. The start-up line

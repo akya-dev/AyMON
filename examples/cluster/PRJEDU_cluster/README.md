@@ -153,9 +153,9 @@ about closing the connection to it.
 
 ## Licence
 
-**Six connections per node** (the listener, the page's live values, two
-election rows, two replication rows) and two documents: inside the **FREE**
-edition. Measured without a licence: both nodes start, elect and replicate —
+**Two of FREE's eight connections per node**: the election row and the
+replication row that dial the other node. The listener and what is mounted on
+it (the page's live values and the node's own two rows) are not counted. Measured without a licence: both nodes start, elect and replicate —
 the engine writes "promoting to MASTER without the 'cluster' feature … local
 ones work". Cluster and replication are not in FREE, but work on **local**
 connections (127.0.0.1), which is all this example uses. Across two machines

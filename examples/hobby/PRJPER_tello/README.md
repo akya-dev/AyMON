@@ -277,8 +277,8 @@ the flying requests a role above Guest.
 
 ## Licence
 
-Eight connections (three in the simulator, five in the ground station),
-three documents and one camera: **exactly the FREE edition's connection
-limit**, and it runs without a licence file. An MCP endpoint (as in
-`PRJEDU_mcp`, which would let an AI assistant fly it through the same `CMD`
-element and the same rules) needs a licence with more connections.
+Six of its eight connections count (three in the simulator, three in the
+ground station; the page's two do not), and one camera: inside the FREE
+edition's eight and two, so it runs without a licence file. There is room for
+an MCP endpoint (as in `PRJEDU_mcp`), which would let an AI assistant fly it
+through the same `CMD` element and the same rules.

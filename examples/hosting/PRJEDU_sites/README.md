@@ -154,15 +154,15 @@ Each row was tried on a copy of the project, on the same engine.
 | Stop ACME, watch BETA's page | BETA still reads ACME's level over the bridge, and it stands still: a stopped site keeps its values; a bridge is not a connection |
 | Backup BETA, then Restore | COPY is BETA again — its time zone, its `tid` — but its bridge to ACME is refused: ACME names BETA, not COPY |
 | Add GAMMA, stop the engine, `run.bat` again | GAMMA is still there: `HOST.add` wrote it into `db/AyXDB.xml`. Remove it to go back |
-| Three more `<doc xdb_root="1">` lines in `db/AyXDB.xml` (copies of `templates/site`) | the fifth document is not loaded: `'C3' NOT LOADED -- licence allows 5 document(s)` (below) |
+| Five more `<doc xdb_root="1">` lines in `db/AyXDB.xml` (copies of `templates/site`) | all of them run: a licence does not limit documents or sites (below) |
 | `xdb_roots="tenant"` in `db/AyXDB.xml` | the mode for sites of different customers. The pages answer 404: in a tenant process a site may make only what the host allows, and `PRO.http` needs `root_cap="http"` on its `<doc>`. The bridge is refused (`a tenant process has no bridge between roots`), and Add GAMMA is refused by the licence (`feature 'tenant' ... loads 2 root(s)`) |
 | then `root_cap="http"` on both `<doc>` lines | the pages answer again |
 
 ## Licence
 
 One licence for the whole process (`-lic:`), and the sites count against it like one project:
-the host and every site are one document each, so **5 documents** in the education licence hold
-the host, ACME, BETA, GAMMA and COPY — and no more. One connection each, five of eight. A project
+their connections, devices and logged-in users add up. Here nothing takes a slot: the host's web
+listener and the pages mounted on it are not counted, and neither are documents. A project
 process is not limited by the number of sites; a tenant process is (feature `tenant`: 2 sites
 without it).
 

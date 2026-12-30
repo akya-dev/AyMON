@@ -144,5 +144,5 @@ first — and then compare: there is more than one right answer to 1 and 3.
 
 ## Licence
 
-**Two connections** (the page and its live values) and one document: inside
-the **FREE** edition.
+Inside the **FREE** edition: its two connections, a web server and the live
+values mounted on it, are not even counted.

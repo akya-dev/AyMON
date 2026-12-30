@@ -19,8 +19,8 @@
        AI/S00    the MCP endpoint http://127.0.0.1:8099/mcp and the
                  project's three tools
 
-     Seven connections: one more than the FREE edition's six. The EDU
-     licence that comes with the examples (bin/lic) allows eight.
+     Five connections count against the FREE edition's eight; the web
+     server and the MQTT mounted on it do not.
 
      Run:  run.bat,  then open  http://127.0.0.1:8098/  and connect the
      assistant (README), or try it without one:  try.bat

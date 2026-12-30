@@ -313,5 +313,5 @@ MCP is **not in FREE**, and not in the education licence in `bin\lic` either —
 the start-up log says so: `features off: cluster,rep,rpc,mcp`. It runs here
 anyway because an unlicensed feature is a **local** feature: on a loopback
 address it works with no licence at all. Move `con_host` to a LAN address and
-the connection is refused until a licence carries `mcp`. Four connections (two
-for the page) and three documents are well inside FREE's numbers.
+the connection is refused until a licence carries `mcp`. Two of the four
+connections count against FREE's eight; the page's two do not.

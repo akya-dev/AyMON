@@ -181,4 +181,5 @@ cookie, CSRF and the endpoints: `AyPROv43/doc/EN/Authentication_config.md` §9b.
 
 ## Licence
 
-One connection, two documents, two logged-in users: inside the FREE edition.
+Two logged-in users: inside the FREE edition's four. Its one connection is a web
+server, and those are not counted.

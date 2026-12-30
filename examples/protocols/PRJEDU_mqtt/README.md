@@ -180,5 +180,5 @@ value and write every one that has no `xdb_acl`. Before you change
 
 ## Licence
 
-Four connections (two for the page) and three documents: well inside FREE. MQTT is not a licensed
-feature.
+Two connections count, the broker and the client; the page's two do not: well inside FREE. MQTT is
+not a licensed feature.

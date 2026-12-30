@@ -153,7 +153,9 @@ Only the text is shorter: the value is the full double, so `0.1 + 0.2 == 0.3` is
 as in JavaScript. A whole number up to 2^53 prints all its digits (from 4.4.6.912), and
 negative zero prints `0` (from 4.4.6.915; `-0` before), in JSON too.
 
-Text joined to anything else: `"n=" + 5 + 2.5` is `"n=52.5"`,
+Text joined to anything else: `"n=" + 5 + 2.5` is `"n=52.5"`, `5 + " items"` is `"5 items"`
+(before 4.4.6.973 a number in front of a text of 32 bytes or more lost the text: write `"" + n + text`
+for an older engine),
 `"" + null` is `"null"`, `"" + undefined` is `""`, `"" + [1]` is `"<OARRAY>"`,
 `"" + {a: 1}` is `"<OHASH>"`; use `JSON.stringify` for those.
 
@@ -1593,7 +1595,8 @@ them; a buffer comes from `CODEC.HEX_dec("0102")`, from `File.read`, or from
 `CODEC.HEX_enc(b)` shows them in hex ([CODEC.HEX_enc](02_Time_Text_and_Codecs.md#codechex_enc)).
 
 **A buffer is a value, copied on every assignment and into every call.** `Buffer.put`
-returns a changed copy and leaves its argument alone, so always assign the result back:
+returns a changed copy and leaves its argument alone, so with the `Buffer.*` functions always assign
+the result back:
 
 ```js
 var b = Buffer.create(1, 4);                      // 00000000
@@ -1609,16 +1612,33 @@ The buffer's own members can read it:
 | `b[i]` | unit `i` as an unsigned number (`undefined` past the end) |
 | `b.find(bytes)` | the byte position of `bytes` in `b`, -1 when absent |
 
-The members that would write (`b[i] = v`, `b.put`, `b.push`, `b.ins`, `b.del`,
-`b.resize`) **change a copy that is thrown away**: they answer 0 and `b` stays as it
-was. Use `Buffer.put`, `Buffer.ins`, `Buffer.del`.
+From engine 4.4.6.993 it is written where it stands, too: a variable, a member (`o.b`), an
+array's element. Before, all of these changed a copy that was thrown away.
+
+| Written | Does |
+|---|---|
+| `b[i] = v`, `b[i] ^= v`, `b[i]++` | sets one unit; a number takes the unit's width only. Past the end the buffer grows, the gap is 0 |
+| `delete b[i]`, `b.length = n` | takes the unit out; cuts or lengthens |
+| `b.push(v)` | appends: a number is one unit, a text or a buffer is laid down whole |
+| `b.put(pos, bit, v)` | as [Buffer.put](#bufferput): as wide as `v` is, the length stays |
+| `b.ins(pos, n)`, `b.del(pos, n)`, `b.resize(n)` | insert zeros, take out, set the length |
 
 ```js
 var f = CODEC.HEX_dec("0102030405");
 f.find(CODEC.HEX_dec("0304"))     // 2
 f[0]                              // 1
-f[0] = 0x11;                      // f is still 0102030405
+f[0] = 0x11;                      // f is 1102030405
+
+var b = Buffer.create(1, 0);
+b.push(0x7E); b.push("ABC");      // 7e414243
+b[1] ^= 0xFF;                     // 7ebe4243
+b.put(2, 0, Object.toUNS(0x1234, 2));   // 7ebe3412
 ```
+
+What cannot be written is refused with its reason, one `ERROR` line, or a throw inside `try`; the
+script goes on. That is a buffer nothing keeps (`mk()[0] = 7`, an element's attribute `e.raw[0] = 7`:
+put it into a variable, change it, write it back), a `put` that does not fit (a plain number is 64
+bits: `Object.toUNS(v, 1)`), and `push` of null, an object or an array.
 
 Multi-byte values are little-endian: the low byte first. For big-endian fields and
 ready-made readers (`i16be`, `u32le` ..) see `BYTES` in [Time, text and codecs](02_Time_Text_and_Codecs.md).

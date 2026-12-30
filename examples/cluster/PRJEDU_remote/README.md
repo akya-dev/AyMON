@@ -77,7 +77,7 @@ on this engine. On L1 it is cut to the Operator of the link at the far end.
 
 **The end that asks.** Two `PRO.rpc` rows in `db_OPS.xml`, one to each node, and the
 `<doc>` line above. That line creates nothing here: no document object, no thread, no log
-file, no licence slot.
+file.
 
 ```xml
 <con id="CN_S01" xdb_fnc="[CON.tcp,PRO.rpc]" con_host="127.0.0.1" con_port="9221"
@@ -183,9 +183,10 @@ Each row was tried on a copy of the project, on the same engine.
 
 ## Licence
 
-Six connections and two documents on each node, four connections and two documents on OPS: inside
-the **FREE** edition, and measured without a licence. Cluster, replication and RPC are not in FREE but work
-on **local** connections (127.0.0.1), which is all this example uses. `LINE/L1` takes no document
-slot on OPS. Across machines these features need a licence.
+Three connections count on each node (the two rows that dial the other node, and `CN_RPC`) and two on
+OPS (`CN_S01`, `CN_S02`): inside the **FREE** edition, and measured without a licence. The web listeners
+and what is mounted on them are not counted. Cluster, replication and RPC are not in FREE but work
+on **local** connections (127.0.0.1), which is all this example uses. Across machines these features
+need a licence.
 
 More in [10_Two_Engines](../../../docs/10_Two_Engines.md).

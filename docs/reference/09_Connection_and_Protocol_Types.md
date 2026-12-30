@@ -6,7 +6,8 @@ unit. The ideas are in the guides: [The element tree](../01_The_Element_Tree.md)
 `<con>` / `<dev>` / `<bi>` / `<io>`, [Connections and protocols](../05_Connections_and_Protocols.md)
 for who dials and who asks, [Pins and buses](../09_Pins_and_Buses.md) for a board's lines,
 [Two engines](../10_Two_Engines.md) for replication and the election. Every example marked
-*measured* was run on engine 4.4.2.702 on one machine, over 127.0.0.1.
+*measured* was run on engine 4.4.2.702 (`CON.bip` and `PRO.bacnet` on 4.4.6.993) on one machine,
+over 127.0.0.1.
 
 * [The shape of a connection](#the-shape-of-a-connection)
 * [Fields every connection reads](#fields-every-connection-reads)
@@ -40,8 +41,8 @@ Three words decide what a `<con>` does, and they are independent:
 | `pro_role` | who asks | `MASTER` asks, `SLAVE` answers. Default `MASTER` |
 | `con_ses` | how many conversations | a listener: the most peers at once; a client: one session per `<dev>` |
 
-A name in a module (`AyLIB_net`, `AyLIB_vision`, `AyLIB_hw`) is attached the first time a
-`<con>` uses it, with no `xdb_lib`. `CON.sqlite` is the exception: it needs
+A name in a module (`AyLIB_net`, `AyLIB_vision`, `AyLIB_hw`, `AyLIB_bacnet`) is attached the first
+time a `<con>` uses it, with no `xdb_lib`. `CON.sqlite` is the exception: it needs
 `xdb_lib="AyPRO_sqlite"` on the root document. **A creator that is not found stops the rest of
 the document's element list** (measured: `function 'CON.sqlite' not found`, and the next
 `<con>` in the file was never configured), so a misspelt name costs more than its own line.
@@ -81,12 +82,21 @@ with `con_ses` > 0, for that device's own session; a `<dev>` that leaves one out
 
 A `<con>` is a thread of its own: the `<dev>`, `<bi>` and `<io>` elements that point at it
 are polled on it unless they name another one with `evt_thr`. Its `sta` is switched like any
-element's: `0x0303` on, `0x0000` or `0x0100` off. Its health (queue, latency, sessions not
+element's: `0x0303` on, `0x0000` or `0x0100` off, `0x0202` a pause; `0x0303` brings it back from each
+of them, and opens a `<con>` the file has switched off. After `0x0000` it reads its settings
+again. Its health (queue, latency, sessions not
 served) shows in the alarm bits of `sta`, so test `(sta & 0x0003) == 3`, never `sta == 0x0303`.
 
-**Licence.** Every `<con>` takes one of the 8 connection slots of the FREE edition, in document
-order, and every `<dev>` polled or written takes one of 8 device slots at its first poll
-([Licensing](../04_Licensing.md)).
+**Refused settings.** A field the engine cannot work with (`con_spd="fast"`, an unknown
+`pro_sec`) keeps that `<con>` closed and nothing else: one line names the field, a second says
+`NOT STARTED -- CON.ser refused its configuration`, and its `sta` shows ALARM (`0x0348`). Correct
+the field, then write its `sta` `0x0000` and `0x0303`; the engine goes on running. (`con_ses` is
+taken when the document is loaded: stop and start the [document](../12_Keeping_It_Running.md#stopping).)
+
+**Licence.** A `<con>` takes one of the 8 connection slots of the FREE edition, in document
+order, unless it is a web server (`PRO.http` on a listener), a service mounted on another listener
+(`con_host="#CN_WEB"`) or a database. Every `<dev>` polled or written takes one of 8 device
+slots at its first poll ([Licensing](../04_Licensing.md)).
 
 ## Fields every protocol reads
 
@@ -96,7 +106,7 @@ On the `<con>` (the connection's default) and, those marked *per device*, on a `
 |---|---|---|---|
 | `pro_role` | `MASTER` | | `MASTER` / `HOST` / `0` or `SLAVE` / `DEVICE` / `1` |
 | `pro_tmo` | 0 | s | how long a request waits for its answer (*per device*). **Write it**: absent, a master does not wait at all (measured on Modbus: every poll `ERR_RECEIVE_TIMEOUT`, then `bad answer` when the late reply is read by the next poll) |
-| `pro_try` | 0 | count | *re*tries of a failed poll: `0` = one attempt, `3` = up to four. Retried only on timeout, checksum or a wrong answer, never on a lost link (*per device*) |
+| `pro_try` | 0 | count | *re*tries of a failed poll: `0` = one attempt, `3` = up to four. Retried only on timeout, checksum or a wrong answer, never on a lost link (*per device*). A failed **write** is repeated too: the same value goes out again, its `pro_fnc` chain does not run a second time, and a newer value written to the point ends the older one's repeats |
 | `pro_faildly` | 0 | s | spacing of those retries; a queue delay, any length (*per device*) |
 | `pro_senddly` | 0 | s | pause before writing, inside one exchange, at most 1 s — the way to pace a shared RS-485 line (*per device*) |
 | `pro_readdly` | 0 | s | pause before reading, at most 1 s (*per device*) |
@@ -108,9 +118,9 @@ On the elements below the `<con>`:
 | Element | Field | Meaning |
 |---|---|---|
 | `<dev>` | `pro_con` | the `id` of the `<con>` it talks through. A name no `<con>` has is one `ERROR` at the document's start |
-| | `pro_adr` | the device's address: Modbus unit, MQTT topic level, OPC UA endpoint URL, I²C address, SPI chip select |
+| | `pro_adr` | the device's address: Modbus unit, BACnet device number, MQTT topic level, OPC UA endpoint URL, I²C address, SPI chip select |
 | | `con_host`, `con_port` | this device's own endpoint on a client with `con_ses` > 0 |
-| | `pro_slave_con`, `pro_slave_adr` | a device a SLAVE answers *for* (Modbus): the listening `<con>` and the unit id |
+| | `pro_slave_con`, `pro_slave_adr` | a device a SLAVE answers *for* (Modbus, BACnet): the listening `<con>` and the unit id or device number |
 | | `pro_pol_snd` / `_rcv` / `_dur`, `pro_out_snd` / `_rcv` / `_dur` | requests sent, answers received, last time (ms) — written by the engine; declare them to see them |
 | `<bi>` | `pro_fni` | the read function (Modbus `3`, OPC UA `READ`, SQL text, GPIO `in` …) |
 | | `pro_fno` | the write function, taken by an `<io>` that has none |
@@ -118,7 +128,7 @@ On the elements below the `<con>`:
 | | `pro_len` | how many **elements** the block holds, in the unit of `pro_typ` (`0xD412` = 16-bit words, `0xD411` = bytes); 0 = 1 |
 | | `pro`, `pro_typ` | the raw block. `pro_fnc="[PRO.inp]"` hands it to the points |
 | | `evt_fnc="[PRO.pol]"` + `evt_per` | the poll's timer — [PRO.pol](05_Alarms_Conditions_and_Protocol_Chains.md#propol) |
-| `<io>` | `pro_adr` | position in the block, `element.bit` in the block's unit (`2.1`); a whole address where there is no block (OID tail, NodeId, topic rest) |
+| `<io>` | `pro_adr` | position in the block, `element.bit` in the block's unit (`2.1`; the element may be hex, the bit is decimal: `0x10.3` = element 16, bit 3); a whole address where there is no block (OID tail, NodeId, topic rest) |
 | | `pro_fno` | write function; `pro_fnc="[PRO.out,VAL.put]"` sends what is written to `pro` |
 | | `pro_swp` | byte order: `1` swap bytes, `2` swap words, `4` swap 32-bit halves, added together |
 | | `pro_str` | a text's layout in the block (`0x11` = a byte for the maximum, a byte for the length, then the text) |
@@ -175,6 +185,41 @@ into its `pro_onparse`. A UDP listener has no sessions of its own; keep a small 
 anyway. Examples: [PRJEDU_snmp](../../examples/protocols/PRJEDU_snmp/) (both ends),
 [PRJPER_tello](../../examples/hobby/PRJPER_tello/).
 
+### CON.bip
+
+The UDP socket of BACnet/IP, only under [PRO.bacnet](#probacnet) (module `AyLIB_bacnet`,
+engine 4.4.6.993 and later). One `<con>` is one socket for all its devices, whatever `con_ses`
+says.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `con_mod` | — | `CLIENT` with `pro_role="MASTER"`: asks devices. `SERVER` with `pro_role="SLAVE"`: is a device. Any other pair does not start |
+| `con_port` | 47808 | the UDP port of **this** engine. Leave it on site: some devices answer a search only to this port |
+| `con_bip_if` | every interface, search to 255.255.255.255 | the network card, `"10.20.1.5/24"`: its address and prefix length. The search (Who-Is) then goes to that network's broadcast address |
+| `con_bip_who` | | search at these addresses instead of by broadcast: `"10.30.1.7,10.30.1.8:47809"`, up to 8. Can be changed while running |
+| `con_bip_bbmd` | | a BBMD of another network (`"10.40.0.1"`, port 47808 if none is given): this `<con>` registers there as a foreign device, and that network's devices are found as if they were here |
+| `con_bip_ttl` | 300 | s a registration at the BBMD holds, 30 … 65535; renewed at half of it |
+| `con_host` | `con_bip_if`, else every one | `SERVER` only: the address to listen on |
+| `con_ses` | 0 | client: `0` = the devices are asked one after another, above 0 = each `<dev>` has a session of its own, asked at the same time. From about ten devices on, or with slow ones, take it above 0 |
+
+```xml
+<con id="CN_BAC" xdb_fnc="[CON.bip,PRO.bacnet]" con_mod="CLIENT" pro_role="MASTER"
+     con_bip_if="10.20.1.5/24" con_ses="16" con_rct="3" con_tmo="1" pro_tmo="1" pro_try="1"
+     sta="0x0303" sta_typ="0x1142" sta_fnc="[PRO.sta]"/>
+```
+
+What goes wrong:
+
+* **A computer with two network cards and no `con_bip_if`**: Windows sends the broadcast out of
+  one card only, and not necessarily the right one. Nothing is found.
+* **The port is taken** by another BACnet program or another `<con>` of this computer. Measured:
+  `UDP 0.0.0.0:47922 cannot be opened (error 10048) -- another program or <con> of this computer uses the port`.
+  One engine that is a client and a device needs two `<con>`s with two ports.
+* **The firewall** has to let UDP 47808 in. Without it a device with a written `con_host` may
+  answer while none is ever found by its number.
+* **A broadcast does not pass a router.** A device in another subnet needs `con_host` on its
+  `<dev>`, `con_bip_who`, or a BBMD that accepts foreign devices.
+
 ### CON.tls
 
 TCP with TLS from the first byte. The same fields as [CON.tcp](#contcp), and:
@@ -182,10 +227,10 @@ TCP with TLS from the first byte. The same fields as [CON.tcp](#contcp), and:
 | Field | Default | Meaning |
 |---|---|---|
 | `con_ssl_cert`, `con_ssl_key` | | PEM files; a listener needs both. `%DB%`, `%PRJ%` are expanded |
-| `con_ssl_pwd` | | the key's passphrase |
+| `con_ssl_pwd` | | the key's passphrase. An encrypted key without it is one `ERROR` line (`con_ssl_key is encrypted and con_ssl_pwd is not given`), and this end goes on without its certificate: a listener then completes no handshake |
 | `con_ssl_cacert` | | a CA file to verify the peer against. On a listener it names the **only** CAs that vouch for a client (from engine 4.4.6.938; before, the system's store and the server's own chain did too) |
-| `con_ssl_verify` | client: verify, listener: do not ask | `0` = a client does not check the server's certificate (a WARN line says so); on a listener `1` asks the client for one (none given: it comes in; one that is given must be good), `3` refuses a client without one |
-| `con_ssl_pin` | 0 | listener, from 4.4.6.938: `1` = a certificate no CA vouches for is taken too, known by its fingerprint. Alone it means `con_ssl_verify="1"` |
+| `con_ssl_verify` | client: verify, listener: do not ask | `0` = a client does not check the server's certificate (a WARN line says so); on a listener `1` asks the client for one (none given: it comes in; one that is given must be good), `3` refuses a client without one. `no` / `false` / `off` are `0`, `yes` / `true` / `on` are `1`. Anything else is never "off": one `ERROR` line, and a client verifies, a listener requires a certificate (before 4.4.6.966 `yes` switched a client's check off) |
+| `con_ssl_pin` | 0 | listener, from 4.4.6.938: `1` = a certificate no CA vouches for is taken too, known by its fingerprint. Alone it means `con_ssl_verify="1"`. The same words; one that cannot be read is an `ERROR` line and the pin is not in force |
 | `con_ssl_acl` | | listener, from 4.4.6.938: who may come in, a list (`,` or `;`) of certificate codes, SHA-256 fingerprints and `cn:NAME` (`cn:` counts only when `con_ssl_cacert` vouches). A certificate is then required |
 
 TLS 1.2 is the oldest version accepted. A client checks the server against the system's trust
@@ -215,12 +260,12 @@ measured here.
 | Field | Default | Meaning |
 |---|---|---|
 | `con_port` | | `COM1`; on Linux `ttyUSB0` (made `/dev/ttyUSB0`) or a full path |
-| `con_spd` | 0 | baud rate. **Write it** |
+| `con_spd` | 9600 | baud rate. `0`, a negative one or a text is refused: one `ERROR` line, the port stays closed |
 | `con_par` | **`E`** | `N`, `E`, `O`, `M`. Absent or misspelt reads as even parity |
 | `con_bits` | 8 | `7` or `8` |
 | `con_sbit` | 1 | `1`, `1.5`, `2` |
 | `con_flow` | `NONE` | `XON/XOFF`, `DTR/DSR`, `RTS/CTS` |
-| `con_sint` | 1000 | ms of silence between characters that ends a read; the engine never takes less than 4 characters' time at the baud rate |
+| `con_sint` | 1000 | ms of silence between characters that ends a read; the engine never takes less than 4 characters' time at the baud rate. A negative one or a text is an `ERROR` line and 1000 |
 
 ```xml
 <con id="CN_485" xdb_fnc="[CON.ser,PRO.modbus]" con_port="COM3" con_spd="19200" con_par="N" con_sbit="1"
@@ -567,9 +612,21 @@ serial line is not available.
 | `pro_adr` | `<dev>` | | the unit id (master side) |
 | `pro_slave_con`, `pro_slave_adr` | `<dev>` | | slave side: the listening `<con>` and the unit id answered |
 | `pro_fni` | `<bi>` | | `1` coils, `2` discrete inputs, `3` holding registers, `4` input registers |
-| `pro_fno` | `<bi>` / `<io>` | | `5` one coil, `6` one register, `15` coils, `16` registers, `22` mask write |
+| `pro_fno` | `<bi>` / `<io>` | | `5` one coil, `6` one register, `15` coils (to 1968), `16` registers (1 to 123), `22` mask write: bits inside one register |
 | `pro_adr`, `pro_len` | `<bi>` | | first register, count in the block's unit |
 | `pro_adr` | `<io>` | | `element.bit` inside the block |
+
+**A write must fit its function.** A value that does not is not sent, and an `ERROR` line says why:
+`out: not sent -- pro_fno 6 writes one register, the value has 4 bytes: 16 writes more` (a 32-bit
+`pro_typ` needs `16`). The same for more than one coil with `5`, and for bits that run over the
+register's end with `22`.
+
+**An answer must be the request's own.** Over RTU and ASCII the unit id, the function and the length
+have to match, over TCP the transaction id (another unit id is taken there: gateways answer with
+theirs). Anything else is stepped over until `pro_tmo`; then the block keeps its values and the line
+says what came: `9 byte(s) came, none an answer of unit 5 to function 03: 06 03 ..`. A serial device
+that answers with another unit id than its `pro_adr` is therefore not read: the line names the id to
+write.
 
 The help text also lists functions 20 and 21 (file records). A master refuses them as a
 configuration error (from the source); a slave answers them with exception 1 (illegal
@@ -913,8 +970,10 @@ FREE, works on local connections. Example: [PRJEDU_remote](../../examples/cluste
 
 ### PRO.snmp
 
-An SNMP manager, v1, v2c and v3, over [CON.udp](#conudp). MASTER only — to answer SNMP, write
-an agent with [PRO.raw](#proraw) ([PRJEDU_snmp](../../examples/protocols/PRJEDU_snmp/) does).
+An SNMP manager, v1, v2c and v3, over [CON.udp](#conudp). With `con_mod="SERVER" pro_role="SLAVE"` it
+is an agent: it answers with the `<io>` of every `<dev pro_slave_con="..">` that names the connection,
+the OID built as below. An agent in script, for one that answers in its own way, is in
+[PRJEDU_snmp](../../examples/protocols/PRJEDU_snmp/).
 
 | Field | On | Default | Meaning |
 |---|---|---|---|
@@ -927,6 +986,11 @@ an agent with [PRO.raw](#proraw) ([PRJEDU_snmp](../../examples/protocols/PRJEDU_
 | `pro_vb` | `<bi>` | 24 | most varbinds per GET packet; halved by itself on `tooBig` |
 | `pro_mr`, `pro_nr` | `<bi>` | 10, 0 | GETBULK max-repetitions and non-repeaters |
 | `pro_fno` | `<io>` | | `SET`, with `pro_fnc="[PRO.out,VAL.put]"` |
+
+A number a device wraps in an `Opaque` (Float, Double, a 64-bit integer: UPS and power meters do it)
+is read like any other from engine 4.4.6.985: `pro_typ="0x1304"` keeps the fraction, a whole-number
+type rounds, `0x1411` takes the raw bytes. An `Opaque` with anything else in it leaves the point its
+value, and the point is not RUNNING.
 
 Each `<dev>` may carry its own `con_host` / `con_port` and credentials with `con_ses` > 0.
 Measured in its example (the manager and a script agent on one machine), not separately here.
@@ -960,6 +1024,213 @@ Every `<bi>` of one `<dev>` must run on the same thread; a subscription that mus
 polls up gets a `<con>` + `<dev>` of its own. The tools `OPC.browse`, `OPC.gen`, `OPC.call`
 and `OPC.cert` are in [OPC](07_SQL_History_Files_and_Cluster.md#opc-opc-ua-tools). OPC UA is
 in the FREE edition. Example: [PRJEDU_opcua](../../examples/protocols/PRJEDU_opcua/).
+
+### PRO.bacnet
+
+BACnet/IP over [CON.bip](#conbip), both roles: MASTER reads and writes the points of building
+controllers, chillers, meters; SLAVE makes the engine a BACnet device that other programs read
+(module `AyLIB_bacnet`, engine 4.4.6.993 and later). It has been tested against the project's own
+test devices, **not yet against devices of other makers**: try it on yours first.
+
+**The client.** One `<dev>` is one device, one `<bi>` one poll, one `<io>` one property of one
+object:
+
+| Field | On | Default | Meaning |
+|---|---|---|---|
+| `pro_adr` | `<dev>` | | the device number, 0 … 4194302. Without `con_host` the device is searched for by it (Who-Is), and again when it falls silent |
+| `con_host`, `con_port` | `<dev>` | , 47808 | its address, when it is not to be searched for |
+| `pro_bac_net`, `pro_bac_mac` | `<dev>` | | a device behind a router, by address: the network number and the address there, `"12"` (MS/TP) or `"0A:14:01:05:BA:C0"`. `con_host` is then the router; without it the router is searched for, and `pro_adr` may be left out. A device found by its number needs none of this |
+| `pro_bac_apdu`, `pro_bac_seg` | `<dev>` | the device's own, ask | the largest answer to ask for (50 … 1476); `0` = never ask for an answer in segments |
+| `pro_fni` | `<bi>` | `rpm` | `rpm` all points in as few requests as fit, `rp` one property per request, `cov` and `trend`: below |
+| `pro_adr` | `<io>` | | the object: `AI:3`, `analog-input:3` or `0:3`. `AI AO AV BI BO BV MSI MSO MSV`, `DEV`, `SCH`, `CAL`, `TL`; a maker's own by number, `130:7` |
+| `pro_bac_prop`, `pro_bac_idx` | `<io>` | `present-value` | the property, by name or number, and one element of an array |
+| `pro_bac_sf` | `<bi>` / `<io>` | 0 | `1` = read the status-flags too: in-alarm puts ALARM into `sta` (no NEW, no record), fault writes no value and the point goes WAITING |
+| `pro_bac_flg` | `<io>` | | declare it and it holds the flags: 1 in-alarm, 2 fault, 4 overridden, 8 out-of-service |
+| `pro_fno` | `<io>` | `wp` | `wp` writes, `rel` gives the priority back; `wpm` on a `<bi>` writes all its points |
+| `pro_bac_pri` | `<io>` | 16 | the priority of a write, 1 (strongest) … 16 |
+| `pro_ado` | `<io>` | `pro_adr` | the object of a point that is written and not read |
+| `pro_bac_tag` | `<io>` | the object's | the type to write for a property the engine has no type for: `real`, `unsigned`, `enumerated` …; also the type of a schedule's values, which otherwise follow the device's `schedule-default` |
+
+`pro_len` and the order of the `<io>`s mean nothing here. Numbers go into a number type, a binary
+value is 0 / 1, a multi-state value counts from 1; lists, dates and object names are text
+(`pro_typ="0x1401"`).
+
+This runs on one machine, the first half being the device and the second its client:
+
+```xml
+<con id="CN_BDEV" xdb_fnc="[CON.bip,PRO.bacnet]" con_mod="SERVER" pro_role="SLAVE" con_host="127.0.0.1"
+     con_port="47901" con_ses="0" pro_bac_id="4001" pro_bac_wr="1" con_role="3" con_acl="127.0.0.1"
+     sta="0x0303" sta_typ="0x1142" sta_fnc="[PRO.sta]"/>
+<dev id="AHU" pro_slave_con="CN_BDEV" sta="0x0303" sta_typ="0x1142" sta_fnc="[PRO.sta]">
+  <io id="S_T"  pro="21.5" pro_typ="0x1304" pro_adr="AI:1" val_unt="C" sta="0x0303" sta_typ="0x1142"/>
+  <io id="S_TD" pro="Supply air" pro_typ="0x1401" pro_adr="AI:1" pro_bac_prop="description"/>
+  <io id="S_SP" pro="20" pro_typ="0x1304" pro_adr="AV:1" val_unt="C" sta="0x0303" sta_typ="0x1142"/>
+</dev>
+
+<con id="CN_BAC" xdb_fnc="[CON.bip,PRO.bacnet]" con_mod="CLIENT" pro_role="MASTER" con_port="47902"
+     con_bip_who="127.0.0.1:47901" con_ses="0" con_rct="3" con_tmo="1" pro_tmo="1" pro_try="1"
+     sta="0x0303" sta_typ="0x1142" sta_fnc="[PRO.sta]"/>
+<dev id="AHU1" pro_con="CN_BAC" pro_adr="4001" sta="0x0303" sta_typ="0x1142" sta_fnc="[PRO.sta]">
+  <bi id="AHU1_B" xdb_fnc="[XDB.evt]" sta="0x0302" sta_typ="0x1142" sta_fnc="[EVT.sta,PRO.sta]"
+      evt="0" evt_typ="0x1204" evt_fnc="[PRO.pol]" evt_cfg="0x0002" evt_per="1" pro="" pro_typ="0xD411">
+    <io id="A_T"   pro="0" pro_typ="0x1304" pro_adr="AI:1" pro_bac_sf="1" pro_fnc="[VAL.put]"
+        val="0" val_typ="0x1308" sta="0x0302" sta_typ="0x1142"/>
+    <io id="A_SP"  pro="0" pro_typ="0x1304" pro_adr="AV:1" pro_bac_pri="8" pro_fnc="[PRO.out,VAL.put]"
+        val="0" val_typ="0x1308" sta="0x0302" sta_typ="0x1142"/>
+    <io id="A_REL" pro="0" pro_typ="0x1102" pro_ado="AV:1" pro_bac_pri="8" pro_fno="rel" pro_fnc="[PRO.out]"
+        sta="0x0302" sta_typ="0x1142"/>
+    <io id="A_PA"  pro="" pro_typ="0x1401" pro_adr="AV:1" pro_bac_prop="priority-array"
+        sta="0x0302" sta_typ="0x1142"/>
+  </bi>
+</dev>
+```
+
+*Measured:* the client found device 4001 and read `A_T` = 21.5. `A_SP.pro = 23` changed `S_SP` to 23,
+and `A_PA` read `[null,null,null,null,null,null,null,23,null,..]`; any write to `A_REL` gave the
+priority back, and `S_SP` was 20 again.
+
+**A write is a command that stays.** An output keeps sixteen commands and follows the strongest.
+What is written at 8 holds, and the controller's own program (usually at 16) has no effect, until
+somebody gives 8 back: always build the `rel` point beside the write. Agree the priority with
+whoever runs the controller, and leave 1 to 6 alone. The priority is sent with `present-value`
+only.
+
+**Several points in one write.** `pro_fno="wpm" pro_fnc="[PRO.out]"` on a `<bi>` of their own: set
+each `<io>`'s `pro`, then write anything to the `<bi>`'s. Every point of the block goes, each with its
+own `pro_bac_pri`. It is not all or nothing: the device stops at the first one it refuses, and the
+log says which and how many before it are written.
+
+**Change of value.** With `pro_fni="cov"` on the `<bi>` the device sends a value when it changes,
+and the poll goes on beside it, slowly:
+
+```xml
+<bi id="AHU1_COV" .. evt_fnc="[PRO.pol]" evt_cfg="0x4002" evt_per="30" evt_dly="1" pro_fni="cov">
+  <io id="AHU1_T" .. pro_adr="AI:1" pro_bac_inc="0.2"/>
+</bi>
+```
+
+| Field | On | Default | Meaning |
+|---|---|---|---|
+| `pro_bac_inc` | `<io>` | the device's own | the step that is announced; few small controllers know this request |
+| `pro_bac_life` | `<bi>` | 300 | s a subscription lives, 10 … 86400, renewed at half; at least twice `evt_per` |
+| `pro_bac_cnf` | `<bi>` | 1 | `1` = the device waits for a confirmation, `0` = it sends once |
+
+*Measured:* 20 → 20.1 was not announced, 20.5 was, and arrived between two polls. The subscription is
+made by the first poll, so give the block `evt_cfg="0x4002"` (fire at the start): with `0x0002` and
+`evt_per="30"` nothing came for the first 30 s. Only `present-value` is announced. A device that does
+not know COV, or refuses a point, is polled, and the log says so once.
+
+**The device's alarms.** With `pro_bac_alm="1"` on the `<dev>` the event state of an object is the
+alarm level in `sta` of the `<io>` that reads it, with NEW and a record in the document's `alm_adr`,
+as for the engine's own alarms:
+
+| Event state | Level | The record's `fnc` |
+|---|---|---|
+| high-limit, low-limit | ALARM | `bacnet_hi`, `bacnet_lo` |
+| offnormal and a type's own | ALARM | `bacnet_ofn` |
+| fault | WARNING | `bacnet_flt` |
+| life-safety-alarm | EMERGENCY | `bacnet_lsf` |
+| normal | 0 | `bacnet_nrm` |
+
+| Field | On | Default | Meaning |
+|---|---|---|---|
+| `pro_bac_alm` | `<dev>`, `<io>` | 0 | `1` on the `<dev>` takes its alarms, `0` on an `<io>` leaves that one out |
+| `pro_bac_alm_per` | `<dev>` | 60 | s between two questions for its list of alarms, 5 … 86400 |
+| `pro_bac_lvl` | `<dev>`, `<io>` | `alm` | instead of ALARM: `wrn`, `alm`, `emr`, or `pri` = by the event's priority (0 … 63 EMERGENCY, 64 … 127 ALARM, above WARNING) |
+| `pro_bac_ack` | `<dev>` | 1 | `0` = acknowledgements made here are not sent to the device |
+| `pro_bac_src` | `<dev>`, `<io>` | `AyMON` | the name they are sent with |
+| `pro_bac_tim` | `<dev>` | 0 | `1` = its clock is right: the record has the event's own time |
+
+An alarm comes at once when this computer stands in the `recipient-list` of the device's Notification
+Class (set it with the maker's tool), otherwise at the next question. Acknowledging works both ways:
+taking NEW away here (`evt.MskValue("id('AHU1_T')/@sta", 0, 0xFFBF)`) tells the device, and an
+acknowledgement there takes NEW away here. Do not run `ALM.*` limits on the same `<io>`; the in-alarm flag of `pro_bac_sf` sets no level here.
+
+```
+ALM.bacnet_hi: id('AHU1_T')/@val ! 'val' -> sta = 0x034A
+.. "fnc":"bacnet_hi","valr":"high-limit",.."why":"AI:1 high-limit: too warm"
+```
+
+**Schedules and calendars** are JSON in a text point, read and written:
+`pro_adr="SCH:1"` with `pro_bac_prop` `weekly-schedule`, `exception-schedule` or `effective-period`,
+`pro_adr="CAL:1"` with `date-list`.
+
+```js
+// weekly-schedule: seven days, Monday first. "v" holds from "t" on; null = the schedule lets go
+evt.SetValue("id('A_WEEK')/@pro", '[[{"t":"07:00","v":22},{"t":"18:00","v":null}],[],[],[],[],[],[]]');
+// exception-schedule: [{"date":"2026-12-25","times":[{"t":"00:00","v":12}],"prio":1}]
+//   instead of "date": "from" and "to"; "month", "week", "day"; or "cal":"CAL:1". "*-12-25" = every year
+```
+
+A write replaces the whole property; `pro_bac_idx` takes one day (1 = Monday) or one exception. A
+wrong text is refused and nothing is sent: `SCH:1 weekly-schedule: '25:00' is not a time ("08:00") --
+not written`. Read them in a `<bi>` of their own with a long `evt_per`.
+
+**The device's own log.** A `<bi pro_fni="trend">` reads Trend Logs into the document's `his_adr`,
+each record with the time the device gave it, so what happened while the engine was off is not lost:
+
+```xml
+<io id="AHU1_TL" pro="0" pro_typ="0x1304" pro_adr="TL:1" pro_bac_seq="" xdb_dur="pro_bac_seq"
+    pro_bac_rid="AHU1_T" sta="0x0302" sta_typ="0x1142"/>
+```
+
+| Field on the `<io>` | Meaning |
+|---|---|
+| `pro_bac_seq` | declare it empty: the engine keeps in it how far the log is read. Make it [durable](../13_Durable_Documents.md) or a restart reads the log again; without the field only what is recorded after the start is taken |
+| `pro_bac_rid` | the point the records belong to; without it the `<io>` itself |
+| `pro_bac_back` | s to go back the first time; without it everything the device has |
+
+*Measured:* three records of a log arrived as `"knd":"val","rid":"AHU1_T","atr":"pro","pro":0.5` with
+the device's own times, a fourth at the next poll. Records the device wrote over before they were read
+are counted in one WARN line: poll well inside the time the log holds.
+
+**The clock.** `pro_bac_tsync="local"` (or `"utc"`) on the `<dev>` sets the device's clock at the start,
+after a silence and every `pro_bac_tsync_per` seconds (86400). A device does not answer to it.
+
+**Being a device.** The `SERVER` `<con>` is the device and the `<io>`s of every `<dev>` that names it in
+`pro_slave_con` are its objects. Only what stands there is seen from outside, and what is answered is
+the `pro` of that moment.
+
+| Field | On | Default | Meaning |
+|---|---|---|---|
+| `pro_bac_id` | `<con>` | | the device number. **Required**, and unique on the whole BACnet network |
+| `pro_bac_wr` | `<con>` | 0 | `1` = outputs and values (`AO AV BO BV MSO MSV`) may be written; the write runs the point's chain with `con_role`, and `xdb_acl` judges it. Inputs are never written |
+| `con_acl` | `<con>` | none | who may ask. BACnet/IP has no passwords: **this is the only door** |
+| `pro_bac_name` | `<con>`, `<dev>`, `<io>` | the `id` | the object's name |
+| `pro_bac_prop` | `<io>` | `present-value` | another property of the same object: `description`, `state-text` with `pro_bac_idx`, a schedule |
+| `val_unt` | `<io>` | | the unit (`C`, `kW`, `%`), answered as BACnet's `units` |
+| `pro_bac_def` | `<io>` | the value before the first command | what an output falls back to with no command left |
+| `pro_slave_adr`, `pro_bac_net`, `pro_bac_mac` | `<dev>` | | this `<dev>` is a device of its own, with that number, on a network behind the `<con>`: a gateway shows each machine as one device |
+
+The status-flags follow the point's `sta`: the alarm level is in-alarm, WAITING is fault, stopped is
+out-of-service (measured). The commands of the sixteen priorities are in memory: after a restart the
+project's `pro` stands.
+
+What goes wrong (every line measured):
+
+| In the log | What it is |
+|---|---|
+| `no device answered Who-Is 1234` | the number, the interface, the firewall, or another subnet — [CON.bip](#conbip) |
+| `the device at con_host='..' says it is not device 1099 (pro_adr)` | the address and the number do not belong together; nothing is read |
+| `AI:99 present-value (property 85): the device answers error 31 unknown-object -- not written` | the point does not exist there. Said once; that point waits, the others are read |
+| `AI:1: the device refuses the write: error 40 write-access-denied` | an input, or a device that is read only (`pro_bac_wr`) |
+| `no answer to 3 requests in a row -- asked less often until it answers` | with `con_ses="0"` a silent device is asked every 5 s, then up to every 60 s, so that it does not hold up the others; it is back that much later too |
+| `pro_bac_id='': a device needs a number of its own` | the device role without its number: the `<con>` does not start |
+
+**No value is not zero.** An error, a fault or an empty slot of `priority-array` writes nothing: the
+point keeps its last value and goes WAITING. So look at `sta`, not at `pro` alone.
+
+**Not there:** changes and alarms announced by the engine as a device, the entry in a device's
+recipient-list, being a BBMD, Trend Log Multiple and Event Log objects, MS/TP on a serial port (a
+router reaches those devices), BACnet/SC, IPv6.
+
+The tools `BACNET.gen` (a draft of the `<dev>`s from the network itself) and `BACNET.nets` are in
+[BACNET](08_Engine_Modules.md#bacnet).
+
+**Licence:** a licence that names `bacnet` sets no number of BACnet devices; without it, FREE
+included, 4 are counted, polled and served ones together: `LIC: device G5 of CA:PRO.bacnet NOT
+STARTED -- licence feature 'bacnet' is not in edition FREE: 4 device(s) of PRO.bacnet allowed`. A
+polled one takes a device slot besides ([Licensing](../04_Licensing.md)).
 
 ### PRO.smtp
 

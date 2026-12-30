@@ -494,8 +494,8 @@ removed part moves back to its start, a `pos` after it moves back by `qty`.
 `buf.copy([pos[, qty]])` → a byte buffer (`0x0411`)
 
 A copy, cut at `len`; past `len` an empty buffer. A byte of the copy reads as a number
-(`b[0]` → 65) but **cannot be written through its index**: `cp[0] = 0x7A` is ignored.
-Write into the `CON_BUF` itself (`buf[0] = 0x61` works), or build a new one.
+(`b[0]` → 65) and is written like one: `cp[0] = 0x7A` changes the copy ([Buffer](01_Language.md#buffer);
+before engine 4.4.6.993 it was ignored). The `CON_BUF` itself stays as it was; `buf[0] = 0x61` writes into that.
 
 Text out of bytes goes through hex:
 

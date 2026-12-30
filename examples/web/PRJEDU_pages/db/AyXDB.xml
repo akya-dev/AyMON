@@ -16,7 +16,7 @@
                  switches on and off between two set points; alarms on the
                  levels; and the web listener whose root is ..\www
 
-     One connection and two documents: inside the FREE edition.
+     One connection: inside the FREE edition.
 
      Run:  run.bat,  then open  http://127.0.0.1:8115/
      ===================================================================== -->

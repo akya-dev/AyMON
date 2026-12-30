@@ -361,5 +361,6 @@ worth knowing for any script you write:
 
 ## Licence
 
-Six connections (two in the robot, four in the cell) and three documents:
-**exactly the FREE edition's limit**; it runs without a licence.
+Four connections count (two in the robot, and the cell's two to it), and one
+device: inside the **FREE** edition, it runs without a licence. The page's two
+connections are not counted.

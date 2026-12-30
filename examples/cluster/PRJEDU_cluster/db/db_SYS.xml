@@ -27,7 +27,7 @@
      replication on LOCAL connections (FREE); across machines they need a
      licence.
 
-     Six connections, two documents under the root: inside FREE.
+     Six connections: inside FREE.
      ===================================================================== -->
 <xdb id="SYS/S00" xdb_lib="AyPRO" xdb_log="4" log_cfg="0x39C0" log_lnk="%PRJ%/log/%TID%_SYS.log"
      xdb_init="main.init(evt);" xdb_start="main.start(evt);"

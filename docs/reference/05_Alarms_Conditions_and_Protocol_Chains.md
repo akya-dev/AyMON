@@ -49,7 +49,7 @@ handled:
 | `sta` bits | Meaning |
 |---|---|
 | `0x000C` | level: `0x0004` WARNING, `0x0008` ALARM, `0x000C` EMERGENCY, `0` normal |
-| `0x00C0` | handling: `0x0040` NEW (not acknowledged), `0x0080` SUP, `0x00C0` INH (inhibited) |
+| `0x00C0` | handling: `0x0040` NEW (not acknowledged), `0x0080` SUP (suppressed), `0x00C0` INH (out of service) |
 
 The value functions (`onlvl`, `onequ`, `onand`, `onin`) share these rules, measured on
 `ALM.onlvl`:
@@ -69,8 +69,8 @@ The value functions (`onlvl`, `onequ`, `onand`, `onin`) share these rules, measu
 * **Writing `0x0303`** clears the level of a value alarm until the value next changes:
   `0x034F` → `0x0303`, then 97 → `0x034F` again. (The health bits of `<xdb>`, `<con>` and
   `<thr>` behave differently: [12_Keeping_It_Running](../12_Keeping_It_Running.md).)
-* **INH** (`sta` `0x03C3`) holds the level at 0 whatever the value. **SUP** (`0x0080`)
-  does not hold: the next alarm writes NEW over it (`0x0383` → `0x034B`).
+* **SUP** (`0x0080`) shows the level and does not announce it, **INH** (`0x00C0`) holds it at 0
+  whatever the value: [below](#alm-alarms), *Suppressing an alarm*.
 
 Every change of the level writes one `WARN` line and, when the document has an
 `alm_adr`, one record:
@@ -86,9 +86,10 @@ ALM.onlhi: id('LVL')/@val ! 'alm_onlhi_alm' -> sta = 0x034B
 ```
 
 `fnc` is the function (`onlhi` above the high limits, `onllo` below the low ones, `onlvl`
-for a return to normal, `onequ`, `onand`, `onin`, `onsta`, `devsta_<why>`, or the name
-given to `ALM.send`), `valr` the limit that decided, `pri` the element's `<atr>_alm_pri`,
-`desc` its `desc`, `stap`/`stan` the `sta` before and after as numbers. Where the record goes —
+for a return to normal, `onequ`, `onand`, `onin`, `onsta`, `devsta_<why>`, the name
+given to `ALM.send`, `sup_<why>` for a suppression, `bacnet_<state>` for an alarm a
+[BACnet device](09_Connection_and_Protocol_Types.md#probacnet) found itself), `valr` the
+limit that decided, `pri` the element's `<atr>_alm_pri`, `desc` its `desc`, `stap`/`stan` the `sta` before and after as numbers. Where the record goes —
 a history table, the journal, another node — is
 [11_Records_and_Saving](../11_Records_and_Saving.md). Without `alm_adr` the level is set
 and logged all the same.
@@ -106,13 +107,58 @@ below the limit within the 2 s recorded nothing at all. The engine also keeps `a
 (ms) on the element: the time of the last change. A write made in `xdb_start`, before the
 document runs, is applied at once.
 
-There is **no hysteresis or deadband**: a value that wanders around a limit raises and
-clears on every crossing. `alm_dly_set` / `alm_dly_rst` are the filter.
+A delay looks at the time. For a value that wanders around a limit use the deadband of
+[ALM.onlvl](#almonlvl), `<atr>_alm_dbd`, which looks at the value; the two work together.
+
+**Suppressing an alarm.** Two ways to silence one, both bits of `sta` (engine 4.4.6.993; before it the
+next alarm removed SUP):
+
+| | SUP, `0x0080` | INH, `0x00C0` |
+|---|---|---|
+| for | an alarm that is known: the operator puts it aside for a while, or its cause is elsewhere | a point under maintenance, whose value means nothing |
+| the level | found, shown and recorded: `0x0383` → `0x038B` at 35 with a limit of 30 | none: `0x03C3` stays |
+| NEW | never set | — |
+| when it ends and the value is still beyond the limit | `0x034B`: NEW, also when it had been acknowledged before | `0x034B`: found again |
+
+The bits stay until somebody takes them away; the engine keeps no time for them. `ALM.put` goes on
+following the level under SUP, so an interlock is not switched off by silencing its alarm. All alarm
+functions keep to this; a roll-up node ([ALM.sum](#almsum)) has its own rule for NEW.
+
+Set and end it with a masked write, which leaves the rest of `sta` alone, and give the reason in
+`alm_sup`, on the element or its class:
+
+```js
+evt.SetValue("id('S1')/@alm_sup", "shl");             // the reason first
+evt.MskValue("id('S1')/@sta", 0x0080, 0xFF3F);        // SUP on;  0x00C0 = INH
+evt.MskValue("id('S1')/@sta", 0, 0xFF3F);             // off: sta first,
+evt.SetValue("id('S1')/@alm_sup", "");                // then the reason
+```
+
+Every write that sets, changes or ends SUP or INH on a `<var>`, `<io>` or `<dev>` is a `WARN` line and,
+with an `alm_adr`, a record:
+
+| Field | Holds |
+|---|---|
+| `fnc` | `sup_` and the text of `alm_sup`: `sup_shl` shelved, `sup_dsn` by design, `sup_oos` out of service (any text up to 7 characters is taken). Without a reason `sup_on` (SUP) or `sup_inh` (INH). `sup_end` when it is over |
+| `valr` | the reason, or `on` / `inh` |
+| `stap`, `stan` | `sta` before and after |
+| `rol` | the number of the role that wrote it; only these records have it |
+
+```
+{.., "knd":"alm","rid":"S1","atr":"sta","valp":"0x0303","valn":"0x0383","stap":771,"stan":899,
+ "fnc":"sup_shl","valr":"shl","pri":0,"desc":"","rol":9}
+```
+
+* **It is not an alarm.** A program that lists the active alarms from `alm_adr` has to leave the `sup_`
+  records out.
+* What the file holds at the start (`sta="0x03C3"`) makes no record, and neither does a spare or a hub.
+* **Acknowledge only what is NEW**: `(sta & 0x00C0) == 0x0040`. Clearing `0x0040` on a point that is
+  INH leaves `0x0080`: out of service has become suppressed (measured: `0x03C3` → `0x038B`).
 
 ### ALM.onlvl
 
 **In:** `val_fnc` (any `<atr>_fnc`). **Reads:** `<atr>_alm_onlhi_wrn`, `_onlhi_alm`,
-`_onlhi_emr`, `<atr>_alm_onllo_wrn`, `_onllo_alm`, `_onllo_emr`, `<atr>_alm_pri`,
+`_onlhi_emr`, `<atr>_alm_onllo_wrn`, `_onllo_alm`, `_onllo_emr`, `<atr>_alm_dbd`, `<atr>_alm_pri`,
 `alm_dly_set`, `alm_dly_rst`. **Changes:** the level in `sta`.
 
 Six limits, any of them left out. A high limit is reached **at or above** it, a low limit
@@ -136,6 +182,26 @@ Six limits, any of them left out. A high limit is reached **at or above** it, a 
 | 20 / 10 / 5 | `0x0347` / `0x034B` / `0x034F` | `onllo` |
 | `NaN` | `0x034F` | `onlhi`: NaN is above every high limit |
 | `Infinity` / `-Infinity` | `0x034F` | `onlhi` / `onllo` |
+
+**The deadband**, `<atr>_alm_dbd` (engine 4.4.6.993), in the value's own unit: a level that was reached
+is kept until the value is that far back inside its limit. A rise is judged at the limit, as ever.
+
+```xml
+<var id="T1" val="0" val_typ="0x1308" val_fnc="[ALM.onlvl]" sta="0x0303" sta_typ="0x1142"
+     val_alm_onlhi_wrn="20" val_alm_onlhi_alm="30" val_alm_dbd="2"/>
+```
+
+| Written | `sta` | Why |
+|---|---|---|
+| 30 | `0x034B` | the limit is reached |
+| 28 | `0x034B` | not below 30 − 2 |
+| 27.9 | `0x0347` | ALARM is over; the WARNING limit has a band of its own |
+| 18 | `0x0347` | not below 20 − 2 |
+| 17.9 | `0x0343` | cleared, NEW kept |
+
+Low limits are the mirror image: an alarm at 10 with a deadband of 1 still stands at 11 and ends at
+11.1. Absent, 0 or negative is no deadband. Keep it well below the gap between the high and the low
+limits: when high − deadband is not above low + deadband, no value is left at which the alarm ends.
 
 The limits compare as the **value** compares: a text value (`val_typ="0x1401"`) is
 compared as text, so `"100"` is below `"90"` and raises nothing. Give a value that is a
@@ -318,7 +384,13 @@ some do not. The record's `fnc` names why (`devsta_nbi`, `_pbi`, `_emp`, `_dwn`,
 "fnc":"devsta_pbi","why":"1 of 3 blocks not communicating: BLKW"
 ```
 
-The second one is a trap: `BLKW` was a block of write points with no timer. A block that
+**A device that answers nothing** is in WARNING while its blocks fall one after another and in ALARM,
+`devsta_nbi`, when the last one has. Every failed poll looks at the device again until it is in ALARM,
+and a slow block is asked at its own firing, so with a block of 30 s the ALARM may come that much later
+than the WARNING. Before engine 4.4.6.993 such a device could stay in WARNING (`devsta_pbi`) for good:
+whoever sends messages for ALARM only never heard of it.
+
+The second record above is a trap: `BLKW` was a block of write points with no timer. A block that
 is never polled stays WAITING after its device starts, and the device reads WARNING for
 ever. Put write points under a polled block. Name `ALM.devsta` yourself only in an edge or
 hub document (`sta_fnc="[IF.edge,PRO.sta,IF.hub,ALM.devsta]"`); there `PRO.sta` does not.

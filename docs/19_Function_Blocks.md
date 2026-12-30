@@ -220,6 +220,10 @@ report. One element then shows whether anything below it is in alarm:
 <var id="R102_T" xdb_cls="cls_TEMP" sta="0x0303" val="20" sta_up="id('FLOOR1')"/>
 ```
 
+A value that wanders around its limit raises the alarm again and again:
+[`val_alm_dbd`](reference/05_Alarms_Conditions_and_Protocol_Chains.md#almonlvl) gives the limits a
+deadband.
+
 40 written to `R101_T` puts `FLOOR1` and `BUILDING` into alarm (`sta` `0x034B`). The counts
 are attributes of every node:
 

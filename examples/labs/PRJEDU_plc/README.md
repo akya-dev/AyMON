@@ -204,5 +204,6 @@ talking): turn it on in the module's settings — it does the same job.
 
 ## Licence
 
-Six connections (three in each document) and three documents: **exactly the
-FREE edition's limit**.
+Two connections count (the Modbus slave and the Modbus master), and one
+device: inside the **FREE** edition. The two pages' web servers and live
+values are not counted.

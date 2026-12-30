@@ -177,6 +177,6 @@ change `con_host` to `0.0.0.0`, at least:
 
 ## Licence
 
-Six connections, which is exactly the FREE edition's limit, so the example
-runs unlicensed. The education licence in `..\..\..\bin\lic`, which `run.bat` passes
-to the engine, allows eight, so there is room for one of your own.
+None of its six connections counts: two are web servers, four are services
+mounted on them. The example runs unlicensed, and all eight connections of the
+FREE edition are left for your own.

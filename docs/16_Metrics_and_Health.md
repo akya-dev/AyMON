@@ -56,7 +56,7 @@ level are 161 KB built in about a millisecond.
 | `process_start_time_seconds`, `process_cpu_seconds_total` | the process |
 | `process_resident_memory_bytes`, `aymon_process_private_bytes` | resident / private memory |
 | `aymon_licence_info{edition,state}` | 1 |
-| `aymon_licence_slots{kind}`, `_slots_limit{kind}`, `_refused_total{kind}` | `doc con dev cli cam sbdev` (+ `root` in a tenant process); limit 0 = unlimited |
+| `aymon_licence_slots{kind}`, `_slots_limit{kind}`, `_refused_total{kind}` | `doc con dev cli cam sbdev bacnetdev` (+ `root` in a tenant process); limit 0 = unlimited |
 | `aymon_scrape_seconds` | how long this text took |
 
 **Roots** (`root` and `object`; label `root`): one row per root and one for the process tree itself
