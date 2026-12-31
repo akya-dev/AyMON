@@ -266,15 +266,15 @@ with Ctrl-C.
 ## What the engine is made of
 
 `bin/` holds the whole engine: one executable and a few libraries. The core,
-`AyXDB`, `AyDATA` and `AyPRO`, is 4.7 MB on Windows and 7.3 MB on Linux; with
+`AyXDB`, `AyDATA` and `AyPRO`, is 4.7 MB on Windows and 7.4 MB on Linux; with
 every optional module it is 10.1 MB on Windows and 15.2 MB on Linux. A module is
 loaded only when a project uses it.
 
 | File | What it is | Windows x64 | Linux x64 | Lines of code |
 |---|---|---:|---:|---:|
 | `AyXDB` (`.exe`) | the process: loads the engine, runs the console | 90 KB | 145 KB | 1 563 |
-| `AyDATA` | values and types, the XML document tree with its XPath, JSON | 968 KB | 1.24 MB | 35 019 |
-| `AyPRO` | the engine: events, threads and queues, connections and protocols, scripting, SQL, cluster and replication, several projects in one process | 3.66 MB | 5.94 MB | 142 134 |
+| `AyDATA` | values and types, the XML document tree with its XPath, JSON | 992 KB | 1.28 MB | 35 292 |
+| `AyPRO` | the engine: events, threads and queues, connections and protocols, scripting, SQL, cluster and replication, several projects in one process | 3.66 MB | 5.94 MB | 141 748 |
 | | shared by `AyXDB` and `AyPRO`: the log, utilities, the thread base | | | 3 666 |
 | `AyLIB_net` | mail, FTP and SFTP, file and ZIP functions | 345 KB | 598 KB | 4 069 |
 | `AyLIB_vision` | cameras and image functions | 487 KB | 839 KB | 9 036 |
@@ -282,8 +282,8 @@ loaded only when a project uses it.
 | `AyLIB_Python311` / `313` | Python scripts, one module per Python version | 322 / 327 KB | 534 / 534 KB | 2 382 |
 | `AyLIB_sec` | sealed secrets: passwords and keys kept as tokens in the files, opened only where they are used | 75 KB | 99 KB | 873 |
 | `AyLIB_host` | the host of several projects in one process: start, stop, add, remove, back up and update a project | 921 KB | 1.23 MB | 7 417 |
-| `AyLIB_opc` | the OPC UA client | 227 KB | 288 KB | 8 985 |
-| `AyLIB_bacnet` | BACnet/IP: a client for building controllers, and the engine as a BACnet device | 404 KB | 548 KB | 7 306 |
+| `AyLIB_opc` | the OPC UA client | 230 KB | 288 KB | 9 035 |
+| `AyLIB_bacnet` | BACnet/IP: a client for building controllers, and the engine as a BACnet device | 406 KB | 548 KB | 7 321 |
 | `AyLIB_xql` | XDB SQL: the documents asked with SQL, and the statements of PostgreSQL clients | 460 KB | 638 KB | 5 716 |
 | `AyLIB_mcp` | the MCP server: AI assistants read and, when allowed, write the plant over the Model Context Protocol | 145 KB | 158 KB | 3 060 |
 | `AyLIB_fleet` | a fleet of RTUs: adopted into a station document, merged, retired, given logins | 322 KB | 473 KB | 2 926 |
@@ -292,7 +292,7 @@ loaded only when a project uses it.
 | `AyPRO_pgsql` | PostgreSQL without ODBC, over libpq | 33 KB | 48 KB | 1 115 |
 | `AyPRO_hid` | USB HID devices | 22 KB | – | 275 |
 | | the interfaces of the modules and plug-ins, and the update rules `AyLIB_host` shares with AySVC | | | 2 021 |
-| **All** | | **10.08 MB** | **15.17 MB** | **245 785** |
+| **All** | | **10.10 MB** | **15.20 MB** | **245 737** |
 
 On Windows the files are `.dll`, on Linux `lib….so`. The 64-bit ARM build is a
 little smaller: 6.6 MB for the core, 14.0 MB in all.

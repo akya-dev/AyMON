@@ -1295,6 +1295,9 @@ OPC.cert("%PRJ%/log/pki/own/client.der", "%PRJ%/log/pki/own/client.key")
 Make it once (the example does it in `xdb_init` when the file is missing): a new certificate
 must be trusted again.
 
+It asks for role 6 (Engineer) from engine 4.4.6.998, and writes over a certificate or a key only.
+The engine's own scripts (`xdb_init`, timers) are not asked.
+
 ### OPC.browse
 
 `OPC.browse(dev_id [, nodeid])` → JSON text
@@ -1317,6 +1320,8 @@ Walks the address space from `nodeid` and writes a draft `<bi>` / `<io>` block t
 by reading each variable once. Give `evt_thr`: every `<bi>` of one `<dev>` must be on one
 thread. `"nsu"` (default) writes addresses with the namespace URI, `"ns"` with today's index.
 Answers a summary (`OPC.gen: N <bi>, M <io> generated .. -> file`), also written to the log.
+From engine 4.4.6.998 it asks for role 6 (Engineer), as `OPC.cert` does, and writes over an
+earlier draft of its own only.
 
 ```js
 OPC.gen("NODEV", "%PRJ%/log/gen.xml")    // "OPC.gen: dev not found or not PRO.opc"
@@ -1328,7 +1333,9 @@ OPC.gen("NODEV", "%PRJ%/log/gen.xml")    // "OPC.gen: dev not found or not PRO.o
 
 Calls a method on the server. `object_nodeid` is the object the method belongs to, not the
 method. An argument's type comes from the script value: text → String, a float → Double, an
-integer → Int32; when the server refuses one, the answer says which.
+integer → Int32; when the server refuses one, the answer says which. From engine 4.4.6.998 it
+asks for role 3 (Operator), the role that may write a point; the engine's own scripts are not
+asked.
 
 ```js
 OPC.call("NODEV", "i=85", "i=1")    // {"error":"dev not found or not PRO.opc"}

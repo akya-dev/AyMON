@@ -1548,7 +1548,8 @@ if (log == null) log = [];    // an empty or broken attribute
 `v` as JSON text, keys in their order, no spaces. A second argument of `null` and an
 `indent` are accepted, but **the text stays compact**; a real replacer (a function or
 an array) is refused with one ERROR line. A number, a text or a boolean gives its own
-JSON text.
+JSON text. The answer is UTF-8 text (engine 4.4.6.998; UTF-16 before), so its `.size` is the
+number of bytes that go out.
 
 Before 4.4.2.703 only one argument was taken (`JSON.stringify(o, null, 2)` gave
 undefined) and a number or a text gave undefined.

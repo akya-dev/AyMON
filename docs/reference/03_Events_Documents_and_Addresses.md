@@ -1279,19 +1279,8 @@ function walk(evt, idx, qry, rsp, tag)
 was the caller's in all four): the function can count matches but cannot read them. Use
 [`evt.ForEach`](#evtforeach) to visit elements.
 
-### jsn
-
-`jsn(xpath, 'fields', api.f, prm)` → JSON text
-
-Meant as `json()` with a filter: `api.f(evt, idx, cnt, rsp, prm)` is called for each
-match and an element is kept when it returns non-zero. Measured, it is not usable:
-
-* like `xdb()`, the filter's `evt` is the caller's, so it cannot see the element;
-* without a parameter after the function it gives `undefined`;
-* without a filter function (`jsn(//item, 'id')`) every match is kept. Before 4.4.2.703
-  **it never returned: the document's thread and the threads that wait on it stopped**.
-
-Use `json()`, and filter with a predicate (`json(//item[@val>5])`).
+(Engines before 4.4.6.998 also knew `jsn()`, `json()` with a filter function that did not work.
+Filter with a predicate: `json(//item[@val>5], 'id,val')`.)
 
 ### sql
 

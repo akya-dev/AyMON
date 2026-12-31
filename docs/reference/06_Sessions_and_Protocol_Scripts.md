@@ -463,7 +463,7 @@ buffer starts at 0 and grows at the first write.
 | a text in UTF-8 (a literal, `.toS08()`) | its bytes: `append("AB")` → 2 |
 | a buffer (`CODEC.HEX_dec(..)`, `buf.copy(..)`) | its bytes |
 | another `CON_BUF` | its bytes; the buffer itself → 0 |
-| `JSON.stringify(..)` | **two bytes per character**: it is UTF-16 text. `append(JSON.stringify({a:1}))` → 14 (`7b00 2200 ..`). Write `.toS08()` → 7 |
+| `JSON.stringify(..)` | its bytes, UTF-8: `append(JSON.stringify({a:1}))` → 7. **Before engine 4.4.6.998 it was UTF-16**, two bytes per character (14 here): write `.toS08()` behind it, which is right on every engine |
 | a number | **its own eight bytes**: `append(0x44)` → `44 00 00 00 00 00 00 00` |
 | an array `[1, 2]` | nothing: 0 |
 
@@ -472,7 +472,7 @@ So build binary with hex text or a buffer, never with an array of numbers:
 ```js
 exc.buf_send.append(CODEC.HEX_dec("300b0201 00"));   // the bytes 30 0b 02 01 00
 exc.buf_send.append("OK\r\n");                       // text: its UTF-8 bytes
-exc.buf_send.append(JSON.stringify(o).toS08());      // JSON: convert first
+exc.buf_send.append(JSON.stringify(o).toS08());      // JSON: .toS08() for engines before 4.4.6.998
 ```
 
 ### buf.insert

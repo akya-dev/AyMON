@@ -1139,7 +1139,8 @@ an element with an `evt_thr` of its own, never in a chain that polls.
 `BACNET.gen(con, file[, first, last[, seconds]])` → text
 
 Searches for devices, asks each one for its objects, their names, descriptions and units, and writes a
-**draft** of the project: a `<dev>` per device, a `<bi>` per 50 points, an `<io>` per point.
+**draft** of the project: a `<dev>` per device, a `<bi>` per 50 points, an `<io>` per point. From
+engine 4.4.6.998 it asks for role 6 (Engineer); the engine's own scripts are not asked.
 
 | Argument | Meaning |
 |---|---|

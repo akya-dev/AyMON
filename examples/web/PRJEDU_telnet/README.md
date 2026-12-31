@@ -39,7 +39,7 @@ level 30 %, pump off, mode auto, step 16  (you are admin, role 7)
 SHL/S00> evt.GetValue("id('LEVEL')/@sta")
 0x0343
 SHL/S00> ver
-platform : 4.4.6 build 993
+platform : 4.4.6 build 998
 AyDATA   : 4.4.6.988
 document : SHL/S00
 log file : C:\AyMON\AyMON\examples\web\PRJEDU_telnet\log\SHL-20261229_155935.log
