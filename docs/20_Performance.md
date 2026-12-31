@@ -3,8 +3,9 @@
 How fast the engine is, beside libraries and servers you know: where it leads, where it is level and
 where it is behind.
 
-**Read this first.** Every AyMON number on this page is engine **4.4.6.993**, measured on 29 December
-2026 on one laptop (Intel i7-12700H, 16 GB, Windows 11), over loopback. The numbers are good for
+**Read this first.** Every AyMON number on this page is engine **4.4.6.993**, only the
+[JSON table](#json) is 4.4.6.998. Measured on 29 and 30 December 2026 on one laptop (Intel
+i7-12700H, 16 GB, Windows 11), over loopback. The numbers are good for
 comparing the columns of one row. They are not a promise for your machine, and rows of different
 tables are not comparable. How it was measured is [at the end](#how-it-was-measured).
 **Bold** marks AyMON, not the winner.
@@ -17,12 +18,13 @@ tables are not comparable. How it was measured is [at the end](#how-it-was-measu
 |---|---|---|
 | HTTP on Windows: live values as JSON, 8 workers | **90,000 requests/s** | ASP.NET Core Kestrel 85,000, Node.js 30,000 |
 | HTTP on Linux: a small file, 8 workers | **171,000 requests/s** | nginx 300,000 |
-| MQTT broker, QoS 0 throughput | **79,000 messages/s** | Mosquitto 75,000 |
+| MQTT on Linux: 16 streams at once, QoS 0 | **370,000 messages/s** | EMQX 275,000, Mosquitto 213,000, NanoMQ 48,000 |
+| A gateway: 10,000 values a second from Modbus through a rule to MQTT | **0.5 ms, 16 MB** | Node-RED 1.9 ms, 243 MB |
 | Sessions one engine holds, all of them answered | **250,000 on Linux, 100,000 on Windows** | [where that ends](#how-many-sessions-one-engine-holds) |
 | XPath: count by attribute, 11 MB document | **5.0 ms** | pugixml 5.7, libxml2 66 |
 | A script rule (scale, clamp, alarm) | **0.15 µs** | QuickJS-ng 0.28, CPython 0.10, Lua 0.03 |
 | The same rule on six threads of one document | **29 million turns/s, 4.3 times one thread** | CPython 11 million, 1.1 times |
-| JSON writing, a small message | **4.0 µs** | nlohmann 1.1, RapidJSON 0.5 |
+| JSON, a small message: read / write | **0.67 / 0.42 µs** | RapidJSON 1.04 / 0.42, nlohmann 2.9 / 0.94 |
 
 ## HTTP server
 
@@ -68,6 +70,31 @@ nginx serves files about 1.7 to 2 times faster at 16 and 64 connections. If file
 traffic, put it in front. If the page shows live values, the engine answers them itself.
 
 ## MQTT broker
+
+**Linux** (WSL2; the rivals are their makers' own Docker images, as they come)
+
+| Case | **AyMON, 1 thread** | **AyMON, 8 workers** | Mosquitto 2.1.4 | EMQX 6.3.4 | NanoMQ 0.25.7 |
+|---|---|---|---|---|---|
+| 16 streams at once, QoS 0, messages/s | **296,000** | **370,000** | 213,000 | 275,000 | 48,000 |
+| 16 streams at once, QoS 1, messages/s | **126,000** | **155,000** | 114,000 | 77,000 | 38,000 |
+| processor in the QoS 0 row, cores | **0.9** | **2.7** | 0.9 | 8.8 | 3.7 |
+| one stream, QoS 0, messages/s | **452,000** | **425,000** | 278,000 | 140,000 | 14,000 |
+| one stream, QoS 1, messages/s | **75,000** | **33,000** | 63,000 | 25,000 | 3,300 |
+| time through the broker, QoS 0, median / 99 % | **149 / 323 µs** | **169 / 381 µs** | 211 / 312 µs | 212 / 395 µs | 271 / 491 µs |
+| the same, QoS 1 | **149 / 300 µs** | **164 / 336 µs** | 206 / 299 µs | 281 / 392 µs | 252 / 428 µs |
+| 1,000 clients connect, per second | **5,300** | **3,900** | 12,600 | 2,500 | 2,600 |
+| memory without a client | **15 MB** | **15 MB** | 7 MB | 508 MB | 5 MB |
+| memory with 1,000 clients connected | **22 MB** | **22 MB** | 13 MB | 481 MB | 14 MB |
+
+No broker lost a message in these rows. With QoS 2, EMQX and NanoMQ were steady at 0.2 to 0.3 ms;
+AyMON and Mosquitto went from 0.2 to 1.1 ms between rounds.
+
+EMQX is made for clusters of servers and very many clients: on one laptop it shows its costs and
+not its strength. NanoMQ was slower than we expected, so we asked a second time with EMQ's own load
+program, emqtt-bench: the order was the same (NanoMQ 35,000 to 49,000 messages a second, Mosquitto
+170,000, AyMON 220,000).
+
+**Windows**
 
 | Case | **AyMON** | Mosquitto 2.1.2 |
 |---|---|---|
@@ -182,26 +209,60 @@ is the usual one.) The same function on more and more threads, millions of turns
 
 In the second row every thread has its own pair of elements, all in one document.
 
+## One whole job: a gateway
+
+The tables above take one part at a time. This one is a job as a plant has it, built twice: in AyMON
+and in Node-RED. Read ten Modbus TCP devices ten times a second; take every value through a rule
+(scale, round, limit, alarm level); publish every value on MQTT, one topic each. The time is from
+the moment the device answered to the moment a subscriber had the value, for every single value.
+Linux (WSL2), three rounds.
+
+| | **AyMON** and Mosquitto | **AyMON alone**, its own broker | Node-RED 5.0.12 and Mosquitto |
+|---|---|---|---|
+| **1,000 values/s**: median / 99 % | **0.24 / 0.81 ms** | **0.16 / 0.51 ms** | 0.78 / 3.0 ms |
+| processor | **2.8 %** | **2.5 %** | 6.8 % |
+| **5,000 values/s**: median / 99 % | **0.35 / 1.4 ms** | **0.40 / 1.3 ms** | 1.6 / 44 ms ² |
+| processor | **5.4 %** | **8.2 %** | 8.2 % |
+| **10,000 values/s**: median / 99 % | **0.50 / 1.8 ms** | **0.68 / 2.1 ms** | 1.9 / 46 ms ² |
+| processor | **8.5 %** | **15 %** | 12 % |
+| memory at 10,000 values/s | **16 MB** | **16 MB** | 243 MB |
+| values that arrived | **100 %** | **100 %** | 100 % |
+
+Processor time is per cent of one core, without Mosquitto's (at 10,000 values 4 to 7 %).
+
+² Not Node-RED's speed but a setting: its MQTT client lets TCP wait to put small packets together.
+With `TCP_NODELAY` switched on from outside, 5,000 values/s took 1.8 / 5.6 ms.
+
+Both do the job without losing a value. Node-RED ran with the node-red-contrib-modbus 5.62.1 nodes,
+one function node and one `mqtt out` node; we wrote it to be fast, but we know AyMON better than
+Node-RED.
+
 ## Polling devices
 
-Ten simulated devices over loopback. "Late" is how far a request was from its due time, median /
-99 %; processor time is per cent of one core. "With rules" means that every value also goes to an
-element and runs its chain: scaling, limits, alarms. The libraries only read.
+Ten simulated devices over loopback, on Windows. "Late" is how far a request was from its due time,
+median / 99 %; processor time is per cent of one core. "With rules" means that every value also goes
+to an element and runs its chain: scaling, limits, alarms. The libraries only read.
 
 | | **AyMON, reading only** | **AyMON, with rules** | C or C++ library | Python library |
 |---|---|---|---|---|
 | Modbus TCP | | | libmodbus | pymodbus |
 | late | **0.44 / 2.3 ms** | **0.73 / 5.0 ms** | 0.38 / 1.5 ms | 7.2 / 21 ms |
 | processor | **3.0 %** | **7.8 %** | 2.2 % | 4.2 % |
-| SNMP | | | our own C++ client | pysnmp |
-| late | **0.36 / 1.7 ms** | **0.20 / 1.0 ms** | 0.37 / 1.4 ms | 8.9 / 32 ms |
-| processor | **2.3 %** | **3.2 %** | 1.2 % | 20 % |
 | OPC UA | | | open62541 | asyncua |
 | late | **0.35 / 2.4 ms** | – | 0.40 / 1.6 ms | 7.7 / 24 ms |
 | processor | **4.8 %** | – | 2.5 % | 10 % |
 
 The C programs raise the system timer to 1 ms, as a careful author would; the Python libraries run
 as they come.
+
+**SNMP, on Linux**, beside net-snmp, the usual C library. Ten agents, 20 values each, five times a
+second:
+
+| | **AyMON, reading only** | **AyMON, with rules** | net-snmp 5.9.1 |
+|---|---|---|---|
+| late | **0.27 / 2.1 ms** | **0.14 / 1.2 ms** | 0.10 / 0.51 ms |
+| processor | **1.4 %** | **1.8 %** | 1.0 % |
+| memory | **14 MB** | **14 MB** | 9 MB |
 
 ## Timers
 
@@ -225,34 +286,63 @@ Microseconds per row, lower is better.
 
 ## JSON
 
-| Case | **AyMON** | nlohmann | RapidJSON | yyjson |
-|---|---|---|---|---|
-| read a 200-byte message | **2.3 µs** | 3.3 µs | 1.2 µs | 0.17 µs |
-| write a 200-byte message | **4.0 µs** | 1.1 µs | 0.5 µs | 0.16 µs |
-| read a 14 MB document | **46 MB/s** | 50 MB/s | 178 MB/s | 704 MB/s |
+This table is engine **4.4.6.998**: its JSON reader and writer are new. A message of 153 bytes with
+11 values, and a document of 14 MB with 1.25 million, each read into a tree and written from it.
+
+| Case | **AyMON** | RapidJSON | nlohmann | simdjson | yyjson |
+|---|---|---|---|---|---|
+| read the message | **0.67 µs** | 1.04 µs | 2.9 µs | 0.51 µs | 0.15 µs |
+| write the message | **0.42 µs** | 0.42 µs | 0.94 µs | 0.87 µs | 0.14 µs |
+| read the document | **66 ms** | 70 ms | 250 ms | 24 ms | 18 ms |
+| write the document | **52 ms** | 50 ms | 79 ms | 57 ms | 16 ms |
+
+AyMON, RapidJSON and nlohmann build a tree you can change; simdjson and yyjson one that is only
+read, which is a good part of their lead. AyMON's tree can also be read and changed by many threads
+at once. In 4.4.6.993 the message took 1.9 µs to read and 3.3 µs to write.
 
 ## Where it is behind
 
-- **Writing JSON** takes eight times RapidJSON's time.
+- **JSON**: yyjson reads and writes it three to four and a half times faster.
 - **Reading and writing XML** take four and seven times pugixml's.
 - **Files on Linux**: nginx is about 1.7 to 2 times faster at 16 and 64 connections, and takes about
   three times as many new plain connections.
+- **Taking in new MQTT clients on Linux**: Mosquitto accepts a thousand of them more than twice as fast.
+- **One MQTT stream with QoS 1**: more workers make it slower, 33,000 messages a second beside 75,000
+  with one thread.
+- **SNMP**: net-snmp needs a bit more than half the processor time and is steadier.
 - **Simple script statements**: Lua is up to eight times faster.
 - **An MQTT session costs more than Mosquitto's**: about 3.5 KB beside 1 KB, and idle sessions
   take more processor time (9 % of a core for 250,000; Mosquitto 0.6 %).
+
+## Why these
+
+- **The best known of each kind**: nginx and Kestrel for HTTP, Mosquitto, EMQX and NanoMQ for MQTT,
+  pugixml and libxml2 for XML, RapidJSON, simdjson and yyjson for JSON, Lua, QuickJS and CPython for scripts,
+  libmodbus, net-snmp and open62541 for devices, Node-RED for a whole job.
+- **Python libraries** are here because many plants use them, not as the ones to beat.
+- **Not here**: HiveMQ, Ignition, Kepware and other commercial products. We have not measured them;
+  the terms of such products often limit what may be published.
 
 ## How it was measured
 
 - **Machine**: a laptop, Intel Core i7-12700H (6 fast and 8 slow cores), 16 GB, Windows 11, on mains
   power, the Balanced plan. Linux ran under WSL2 on the same machine (kernel 6.18).
 - **In turns**: in every round each subject ran once, one after the other, never side by side. The
-  tables give the median of three rounds. The session ladders were climbed once, Mosquitto's a day
+  tables give the median of three rounds, the JSON table of five. The session ladders were climbed once, Mosquitto's a day
   earlier; only the memory with 1,000 clients was read with both brokers running. No other engine or
-  compiler ran meanwhile.
-- **How steady**: rounds mostly lay within 1.3 times of each other, a few rows up to 1.6. Take a
-  difference below about 20 % as no difference.
-- **Processors**: in the HTTP and MQTT tables the server and the load had separate processors, the
-  same ones for every server.
+  compiler ran meanwhile, except for a few short runs of another program on one core during the first
+  of the three MQTT rounds on Linux; that round agrees with the other two.
+- **How steady**: rounds mostly lay within 1.3 times of each other, a few rows up to 1.7. Take a
+  difference below about 20 % as no difference. On Linux three things moved more: how late AyMON's
+  SNMP requests were (up to 3.4 times between rounds), how fast Mosquitto took in 1,000 clients
+  (twice), and QoS 2, which is why it has no row.
+- **Processors**: in the HTTP, MQTT and gateway tables and for SNMP on Linux the server and the load
+  had separate processors, the same ones for every server (ten of twenty for a broker on Linux).
+- **On Linux** Mosquitto, EMQX, NanoMQ and Node-RED ran from their makers' Docker images on the host's
+  network and with their default settings; we set the address, turned off
+  EMQX's listeners that the test does not use, and let Mosquitto take anonymous clients and save
+  nothing to disk. NanoMQ is the `slim` image, the faster one here.
+- **The load for MQTT and the gateway job** are small programs of our own as well.
 - **The load for HTTP** is a small program of our own, the same source on Windows and Linux. It
   checks the length of every file it gets; there were no failed requests.
 - **Everything is loopback**: no network card, no cable. Across a network the network decides more
