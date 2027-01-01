@@ -257,6 +257,8 @@ def rewrite_links(text, repo_path, site_of):
         path, _, anchor = target.partition("#")
         anchor = "#" + anchor if anchor else ""
         rel = os.path.normpath(os.path.join(base, path)).replace("\\", "/")
+        if picture and rel.startswith("docs/img/"):           # published with the page (stage copies the folder)
+            return m.group(1) + os.path.relpath(rel, site_base or ".").replace("\\", "/") + anchor + m.group(3)
         if os.path.isdir(src_path(rel)) and (rel + "/README.md") in site_of:
             rel = rel + "/README.md"
         if rel in site_of:
@@ -322,9 +324,16 @@ def stage_mini_install():
     return True
 
 
+# docs/20_Performance.md: the best value of a table row is bold (perf_page.py); the site tints it as well
+BEST_CSS = ("\n<style>.md-typeset td:not(:first-child) strong{background:rgba(46,160,67,.18);"
+            "border-radius:.2rem;padding:.1em .3em}</style>\n")
+
+
 def stage():
     if os.path.isdir(SRC):
         shutil.rmtree(SRC)
+    if os.path.isdir(os.path.join(ROOT, "docs", "img")):
+        shutil.copytree(os.path.join(ROOT, "docs", "img"), os.path.join(SRC, "docs", "img"))
     plist = pages()
     site_of = {repo: site for repo, site, _ in plist}
     nav, sections, full = [], {}, []
@@ -336,6 +345,8 @@ def stage():
         if banner:  # after the H1
             head, sep, rest = body.partition("\n")
             body = head + sep + "\n" + banner + rest
+        if repo == "docs/20_Performance.md":
+            body += BEST_CSS
         write(os.path.join(SRC, site), body)
         full.append((title, site, text))
         label = title

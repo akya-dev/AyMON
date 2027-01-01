@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="336" height="188" viewBox="0 0 336 188" role="img" aria-label="16 streams at once, QoS 0, Linux">
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:12.5px;fill:#191919}
+.t{font-size:14px;font-weight:600}.u{font-size:12px;fill:#666}.v{font-weight:600}
+.s{fill:#fff}.a{fill:#257de0}.o{fill:#949494}.la{stroke:#257de0}.lo{stroke:#949494}.g{stroke:#e7e7e7}.b{stroke:#c2c2c2}.r{stroke:#fff}
+@media(prefers-color-scheme:dark){text{fill:#efefef}.u{fill:#9c9c9c}.s{fill:#191919}.a{fill:#338ced}.o{fill:#7d7d7d}
+.la{stroke:#338ced}.lo{stroke:#7d7d7d}.g{stroke:#303030}.b{stroke:#474747}.r{stroke:#191919}}
+</style>
+<rect class="s" width="336" height="188" rx="6"/>
+<text class="t" x="12" y="24">16 streams at once, QoS 0, Linux</text>
+<text class="u" x="12" y="42">messages/s; higher is better</text>
+<text x="12" y="68.5">AyMON, 8 workers</text>
+<path class="a" d="M126.0 56h136.9a4.0 4.0 0 0 1 4.0 4.0v8.0a4.0 4.0 0 0 1 -4.0 4.0h-136.9z"/>
+<text class="v" x="272.9" y="68.5">407,000</text>
+<text x="12" y="94.5">EMQX</text>
+<path class="o" d="M126.0 82h102.3a4.0 4.0 0 0 1 4.0 4.0v8.0a4.0 4.0 0 0 1 -4.0 4.0h-102.3z"/>
+<text class="v" x="238.3" y="94.5">307,000</text>
+<text x="12" y="120.5">AyMON, 1 thread</text>
+<path class="a" d="M126.0 108h99.5a4.0 4.0 0 0 1 4.0 4.0v8.0a4.0 4.0 0 0 1 -4.0 4.0h-99.5z"/>
+<text class="v" x="235.5" y="120.5">299,000</text>
+<text x="12" y="146.5">Mosquitto</text>
+<path class="o" d="M126.0 134h71.5a4.0 4.0 0 0 1 4.0 4.0v8.0a4.0 4.0 0 0 1 -4.0 4.0h-71.5z"/>
+<text class="v" x="207.5" y="146.5">218,000</text>
+<text x="12" y="172.5">NanoMQ</text>
+<path class="o" d="M126.0 160h15.0a4.0 4.0 0 0 1 4.0 4.0v8.0a4.0 4.0 0 0 1 -4.0 4.0h-15.0z"/>
+<text class="v" x="151.0" y="172.5">55,000</text>
+<path class="b" fill="none" d="M126.0 52V180"/>
+</svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="336" height="188" viewBox="0 0 336 188" role="img" aria-label="The same rule on more threads">
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:12.5px;fill:#191919}
+.t{font-size:14px;font-weight:600}.u{font-size:12px;fill:#666}.v{font-weight:600}
+.s{fill:#fff}.a{fill:#257de0}.o{fill:#949494}.la{stroke:#257de0}.lo{stroke:#949494}.g{stroke:#e7e7e7}.b{stroke:#c2c2c2}.r{stroke:#fff}
+@media(prefers-color-scheme:dark){text{fill:#efefef}.u{fill:#9c9c9c}.s{fill:#191919}.a{fill:#338ced}.o{fill:#7d7d7d}
+.la{stroke:#338ced}.lo{stroke:#7d7d7d}.g{stroke:#303030}.b{stroke:#474747}.r{stroke:#191919}}
+</style>
+<rect class="s" width="336" height="188" rx="6"/>
+<text class="t" x="12" y="24">The same rule on more threads</text>
+<text class="u" x="12" y="42">million turns/s; higher is better</text>
+<path class="b" d="M34 160.0H258"/>
+<text class="u" x="28" y="164.0" text-anchor="end">0</text>
+<path class="g" d="M34 135.5H258"/>
+<text class="u" x="28" y="139.5" text-anchor="end">10</text>
+<path class="g" d="M34 111.0H258"/>
+<text class="u" x="28" y="115.0" text-anchor="end">20</text>
+<path class="g" d="M34 86.5H258"/>
+<text class="u" x="28" y="90.5" text-anchor="end">30</text>
+<path class="g" d="M34 62.0H258"/>
+<text class="u" x="28" y="66.0" text-anchor="end">40</text>
+<text class="u" x="34.0" y="177" text-anchor="middle">1</text>
+<text class="u" x="78.8" y="177" text-anchor="middle">2</text>
+<text class="u" x="168.4" y="177" text-anchor="middle">4</text>
+<text class="u" x="258.0" y="177" text-anchor="middle">6 threads</text>
+<polyline class="lo" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="34.0,135.3 78.8,131.8 168.4,132.3 258.0,131.3"/>
+<circle class="o r" stroke-width="2" cx="34.0" cy="135.3" r="5"/>
+<circle class="o r" stroke-width="2" cx="78.8" cy="131.8" r="5"/>
+<circle class="o r" stroke-width="2" cx="168.4" cy="132.3" r="5"/>
+<circle class="o r" stroke-width="2" cx="258.0" cy="131.3" r="5"/>
+<text x="268" y="129.3">CPython</text>
+<text class="v" x="268" y="144.3">11.7</text>
+<polyline class="la" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="34.0,142.6 78.8,125.0 168.4,101.2 258.0,79.6"/>
+<circle class="a r" stroke-width="2" cx="34.0" cy="142.6" r="5"/>
+<circle class="a r" stroke-width="2" cx="78.8" cy="125.0" r="5"/>
+<circle class="a r" stroke-width="2" cx="168.4" cy="101.2" r="5"/>
+<circle class="a r" stroke-width="2" cx="258.0" cy="79.6" r="5"/>
+<text x="268" y="77.6">AyMON</text>
+<text class="v" x="268" y="92.6">32.8</text>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="336" height="188" viewBox="0 0 336 188" role="img" aria-label="One rule: scale, clamp, alarm">
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:12.5px;fill:#191919}
+.t{font-size:14px;font-weight:600}.u{font-size:12px;fill:#666}.v{font-weight:600}
+.s{fill:#fff}.a{fill:#257de0}.o{fill:#949494}.la{stroke:#257de0}.lo{stroke:#949494}.g{stroke:#e7e7e7}.b{stroke:#c2c2c2}.r{stroke:#fff}
+@media(prefers-color-scheme:dark){text{fill:#efefef}.u{fill:#9c9c9c}.s{fill:#191919}.a{fill:#338ced}.o{fill:#7d7d7d}
+.la{stroke:#338ced}.lo{stroke:#7d7d7d}.g{stroke:#303030}.b{stroke:#474747}.r{stroke:#191919}}
+</style>
+<rect class="s" width="336" height="188" rx="6"/>
+<text class="t" x="12" y="24">One rule: scale, clamp, alarm</text>
+<text class="u" x="12" y="42">nanoseconds, one thread; lower is better</text>
+<text x="12" y="68.5">Lua</text>
+<path class="o" d="M87.0 56h13.1a4.0 4.0 0 0 1 4.0 4.0v8.0a4.0 4.0 0 0 1 -4.0 4.0h-13.1z"/>
+<text class="v" x="110.1" y="68.5">28</text>
+<text x="12" y="94.5">Duktape</text>
+<path class="o" d="M87.0 82h36.4a4.0 4.0 0 0 1 4.0 4.0v8.0a4.0 4.0 0 0 1 -4.0 4.0h-36.4z"/>
+<text class="v" x="133.4" y="94.5">66</text>
+<text x="12" y="120.5">CPython</text>
+<path class="o" d="M87.0 108h60.2a4.0 4.0 0 0 1 4.0 4.0v8.0a4.0 4.0 0 0 1 -4.0 4.0h-60.2z"/>
+<text class="v" x="157.2" y="120.5">105</text>
+<text x="12" y="146.5">AyMON</text>
+<path class="a" d="M87.0 134h76.1a4.0 4.0 0 0 1 4.0 4.0v8.0a4.0 4.0 0 0 1 -4.0 4.0h-76.1z"/>
+<text class="v" x="173.1" y="146.5">131</text>
+<text x="12" y="172.5">QuickJS-ng</text>
+<path class="o" d="M87.0 160h205.1a4.0 4.0 0 0 1 4.0 4.0v8.0a4.0 4.0 0 0 1 -4.0 4.0h-205.1z"/>
+<text class="v" x="302.1" y="172.5">342</text>
+<path class="b" fill="none" d="M87.0 52V180"/>
+</svg>

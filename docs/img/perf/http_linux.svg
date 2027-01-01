@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="336" height="188" viewBox="0 0 336 188" role="img" aria-label="A 1 KB file, Linux">
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:12.5px;fill:#191919}
+.t{font-size:14px;font-weight:600}.u{font-size:12px;fill:#666}.v{font-weight:600}
+.s{fill:#fff}.a{fill:#257de0}.o{fill:#949494}.la{stroke:#257de0}.lo{stroke:#949494}.g{stroke:#e7e7e7}.b{stroke:#c2c2c2}.r{stroke:#fff}
+@media(prefers-color-scheme:dark){text{fill:#efefef}.u{fill:#9c9c9c}.s{fill:#191919}.a{fill:#338ced}.o{fill:#7d7d7d}
+.la{stroke:#338ced}.lo{stroke:#7d7d7d}.g{stroke:#303030}.b{stroke:#474747}.r{stroke:#191919}}
+</style>
+<rect class="s" width="336" height="188" rx="6"/>
+<text class="t" x="12" y="24">A 1 KB file, Linux</text>
+<text class="u" x="12" y="42">requests/s, 64 connections; higher is better</text>
+<text x="12" y="68.5">nginx, 8 workers</text>
+<path class="o" d="M126.0 56h136.9a4.0 4.0 0 0 1 4.0 4.0v8.0a4.0 4.0 0 0 1 -4.0 4.0h-136.9z"/>
+<text class="v" x="272.9" y="68.5">324,000</text>
+<text x="12" y="94.5">AyMON, 8 workers</text>
+<path class="a" d="M126.0 82h74.7a4.0 4.0 0 0 1 4.0 4.0v8.0a4.0 4.0 0 0 1 -4.0 4.0h-74.7z"/>
+<text class="v" x="210.7" y="94.5">181,000</text>
+<text x="12" y="120.5">nginx, 1 worker</text>
+<path class="o" d="M126.0 108h22.4a4.0 4.0 0 0 1 4.0 4.0v8.0a4.0 4.0 0 0 1 -4.0 4.0h-22.4z"/>
+<text class="v" x="158.4" y="120.5">60,600</text>
+<text x="12" y="146.5">AyMON, 1 thread</text>
+<path class="a" d="M126.0 134h11.2a4.0 4.0 0 0 1 4.0 4.0v8.0a4.0 4.0 0 0 1 -4.0 4.0h-11.2z"/>
+<text class="v" x="147.2" y="146.5">35,000</text>
+<path class="b" fill="none" d="M126.0 52V154"/>
+</svg>
